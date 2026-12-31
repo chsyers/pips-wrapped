@@ -808,9 +808,9 @@
 
     .triple-day {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
       padding: 10px 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       text-align: left;
@@ -828,34 +828,26 @@
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
-    .triple-day-main {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-
     .triple-day .when {
       font-weight: 700;
       font-size: 14px;
     }
 
-    .triple-day .times {
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0.88;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
-      line-height: 1.35;
+    .triple-day-lines {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
-    .triple-day .meta {
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0.8;
+    .triple-day-lines li {
+      font-size: 12.5px;
+      font-weight: 650;
+      opacity: 0.9;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      padding-top: 1px;
+      line-height: 1.4;
     }
 
     /* Collective Cookie Jar */
@@ -2053,20 +2045,18 @@
             })
           : (d.label || '');
         const puzzle = (d.puzzle || '').replace(/^#/, '');
-        const meta = puzzle ? `Pips #${puzzle}` : '';
-        const bits = [];
-        if (d.easy_time) bits.push(`🟢 ${d.easy_time}`);
-        if (d.medium_time) bits.push(`🟡 ${d.medium_time}`);
+        const pips = puzzle ? `Pips #${puzzle}` : 'Pips';
+        const lines = [];
         const hardTime = d.hard_time || d.time;
-        if (hardTime) bits.push(`🔴 ${hardTime}`);
-        const times = bits.length ? `<span class="times">${bits.join(' · ')}</span>` : '';
+        if (hardTime) lines.push(`- ${pips} Hard 🔴 - ${hardTime} 🍪`);
+        if (d.medium_time) lines.push(`- ${pips} Medium 🟡 - ${d.medium_time} 🍪`);
+        if (d.easy_time) lines.push(`- ${pips} Easy 🟢 - ${d.easy_time} 🍪`);
         return `
           <div class="triple-day">
-            <div class="triple-day-main">
-              <span class="when">${when}</span>
-              ${times}
-            </div>
-            <span class="meta">${meta}</span>
+            <span class="when">${when}</span>
+            <ul class="triple-day-lines">
+              ${lines.map(line => `<li>${line}</li>`).join('')}
+            </ul>
           </div>
         `;
       }).join('');
