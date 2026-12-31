@@ -1490,9 +1490,9 @@
     #domino-fx.board-mode {
       background: #e8dcc8;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
+      align-items: stretch;
+      justify-content: stretch;
+      padding: 0;
     }
 
     .pips-board-stage {
@@ -1500,21 +1500,26 @@
       width: 100%;
       height: 100%;
       display: flex;
-      align-items: center;
-      justify-content: center;
+      align-items: stretch;
+      justify-content: stretch;
     }
 
     .pips-board-frame {
       background: #f3ead8;
-      border-radius: 22px;
-      padding: 14px 14px 16px;
-      box-shadow: 0 10px 30px rgba(60, 40, 20, 0.14);
+      border-radius: 0;
+      padding: 10px;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .pips-board {
       --cols: 4;
       --rows: 9;
-      --gap: 5px;
+      --gap: 4px;
       --cell: 54px;
       position: relative;
       display: grid;
@@ -1523,19 +1528,10 @@
       gap: var(--gap);
     }
 
-    .pips-board-outlines {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      overflow: visible;
-      z-index: 2;
-    }
-
     .pips-cell {
       border-radius: 12px;
       background: var(--fill);
+      border: 2px dashed var(--dash);
       opacity: 0;
       transform: scale(0.7);
       box-sizing: border-box;
@@ -1950,55 +1946,6 @@
       };
     }
 
-    function zoneOutlinePath(cells, cell, gap) {
-      const set = new Set(cells.map(([r, c]) => `${r},${c}`));
-      const has = (r, c) => set.has(`${r},${c}`);
-      const unit = cell + gap;
-      const pad = gap / 2;
-      // Collect boundary unit edges on a fine grid around each cell rect.
-      const edges = [];
-      for (const [r, c] of cells) {
-        const x0 = c * unit - (has(r, c - 1) ? pad : 0);
-        const y0 = r * unit - (has(r - 1, c) ? pad : 0);
-        const x1 = c * unit + cell + (has(r, c + 1) ? pad : 0);
-        const y1 = r * unit + cell + (has(r + 1, c) ? pad : 0);
-        if (!has(r - 1, c)) edges.push([[x0, y0], [x1, y0]]);
-        if (!has(r + 1, c)) edges.push([[x1, y1], [x0, y1]]);
-        if (!has(r, c - 1)) edges.push([[x0, y1], [x0, y0]]);
-        if (!has(r, c + 1)) edges.push([[x1, y0], [x1, y1]]);
-      }
-      if (!edges.length) return '';
-
-      const key = (p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
-      const unused = new Set(edges.map((_, i) => i));
-      const byStart = new Map();
-      edges.forEach((e, i) => {
-        const k = key(e[0]);
-        if (!byStart.has(k)) byStart.set(k, []);
-        byStart.get(k).push(i);
-      });
-
-      const parts = [];
-      while (unused.size) {
-        let idx = unused.values().next().value;
-        unused.delete(idx);
-        let [start, cur] = edges[idx];
-        const pts = [start, cur];
-        let guard = 0;
-        while (guard++ < 200) {
-          const opts = byStart.get(key(cur)) || [];
-          const next = opts.find(i => unused.has(i));
-          if (next == null) break;
-          unused.delete(next);
-          cur = edges[next][1];
-          pts.push(cur);
-          if (key(cur) === key(start)) break;
-        }
-        parts.push('M ' + pts.map(p => `${p[0]} ${p[1]}`).join(' L ') + ' Z');
-      }
-      return parts.join(' ');
-    }
-
     async function playBoardTransition(onCovered, onDone) {
       if (!dominoFxEl || prefersReducedMotion) {
         onCovered?.();
@@ -2019,11 +1966,10 @@
       board.style.setProperty('--cols', String(PIPS_BOARD_COLS));
       board.style.setProperty('--rows', String(PIPS_BOARD_ROWS));
 
-      const outerPad = 24;
-      const framePad = 14;
-      const gap = 5;
-      const availW = Math.max(180, (storyEl.clientWidth || 390) - outerPad * 2 - framePad * 2);
-      const availH = Math.max(320, (storyEl.clientHeight || 700) - outerPad * 2 - framePad * 2);
+      const framePad = 10;
+      const gap = 4;
+      const availW = Math.max(200, (storyEl.clientWidth || 390) - framePad * 2);
+      const availH = Math.max(360, (storyEl.clientHeight || 700) - framePad * 2);
       const cell = Math.floor(Math.min(
         (availW - gap * (PIPS_BOARD_COLS - 1)) / PIPS_BOARD_COLS,
         (availH - gap * (PIPS_BOARD_ROWS - 1)) / PIPS_BOARD_ROWS,
@@ -2043,34 +1989,11 @@
           el.style.gridRow = String(r + 1);
           el.style.gridColumn = String(c + 1);
           el.style.setProperty('--fill', zone.fill);
+          el.style.setProperty('--dash', zone.dash);
           board.appendChild(el);
           cellNodes.push(el);
         }
       }
-
-      const svgNS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.classList.add('pips-board-outlines');
-      const boardW = PIPS_BOARD_COLS * cell + (PIPS_BOARD_COLS - 1) * gap;
-      const boardH = PIPS_BOARD_ROWS * cell + (PIPS_BOARD_ROWS - 1) * gap;
-      svg.setAttribute('viewBox', `0 0 ${boardW} ${boardH}`);
-      svg.setAttribute('width', String(boardW));
-      svg.setAttribute('height', String(boardH));
-      for (const zone of PIPS_BOARD_ZONES) {
-        const d = zoneOutlinePath(zone.cells, cell, gap);
-        if (!d) continue;
-        const path = document.createElementNS(svgNS, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', zone.dash);
-        path.setAttribute('stroke-width', '2.2');
-        path.setAttribute('stroke-dasharray', '5 4');
-        path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('stroke-linecap', 'round');
-        path.style.opacity = '0';
-        svg.appendChild(path);
-      }
-      board.appendChild(svg);
 
       const badges = [];
       for (const zone of PIPS_BOARD_ZONES) {
@@ -2097,19 +2020,8 @@
         ],
         {
           duration: 260,
-          delay: 24 + i * 14,
+          delay: 18 + i * 10,
           easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.05)',
-          fill: 'forwards',
-        }
-      ));
-      const outlineAnims = [...svg.querySelectorAll('path')].map((el, i) => el.animate(
-        [
-          { opacity: 0 },
-          { opacity: 1 },
-        ],
-        {
-          duration: 280,
-          delay: 120 + i * 30,
           fill: 'forwards',
         }
       ));
@@ -2121,7 +2033,7 @@
         ],
         {
           duration: 300,
-          delay: 200 + i * 35,
+          delay: 160 + i * 28,
           easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.15)',
           fill: 'forwards',
         }
@@ -2129,7 +2041,6 @@
 
       await Promise.all([
         ...cellAnims.map(a => a.finished.catch(() => {})),
-        ...outlineAnims.map(a => a.finished.catch(() => {})),
         ...badgeAnims.map(a => a.finished.catch(() => {})),
       ]);
 
