@@ -1591,7 +1591,7 @@
 
     .fx-cookie {
       position: absolute;
-      font-size: clamp(28px, 8vw, 40px);
+      font-size: clamp(48px, 14vw, 64px);
       line-height: 1;
       will-change: transform, opacity;
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
@@ -2139,9 +2139,10 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      const step = 36;
-      const cols = Math.ceil(w / step) + 2;
-      const rows = Math.ceil(h / step) + 2;
+      // Overlap heavily so the emoji glyphs form a solid cookie wall.
+      const step = 28;
+      const cols = Math.ceil(w / step) + 3;
+      const rows = Math.ceil(h / step) + 3;
       const cookies = [];
 
       // Next slide under the flood so seams aren't a tinted void.
@@ -2152,23 +2153,23 @@
           const el = document.createElement('span');
           el.className = 'fx-cookie';
           el.textContent = '🍪';
-          const landX = c * step - step * 0.5 + (Math.random() - 0.5) * 10;
-          const landY = r * step - step * 0.5 + (Math.random() - 0.5) * 10;
+          const landX = c * step - step + (Math.random() - 0.5) * 8;
+          const landY = r * step - step + (Math.random() - 0.5) * 8;
           const startRot = (Math.random() - 0.5) * 90;
           const landRot = (Math.random() - 0.5) * 50;
-          const size = 0.88 + Math.random() * 0.35;
+          const size = 0.95 + Math.random() * 0.25;
           el.style.left = `${landX}px`;
-          el.style.top = `-70px`;
+          el.style.top = `-90px`;
           el.style.opacity = '0';
-          el.style.fontSize = `${Math.round(34 * size)}px`;
+          el.style.fontSize = `${Math.round(56 * size)}px`;
           el.style.zIndex = String(5 + ((r + c) % 10));
           dominoFxEl.appendChild(el);
           cookies.push({
             el,
-            landY: landY + 70,
+            landY: landY + 90,
             startRot,
             landRot,
-            delay: (r * 12 + c * 6) + Math.random() * 80,
+            delay: (r * 10 + c * 5) + Math.random() * 70,
           });
         }
       }
