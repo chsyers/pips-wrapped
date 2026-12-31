@@ -202,6 +202,12 @@
       background: rgba(255, 255, 255, 0.15);
     }
 
+    .story-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .close-btn {
       background: rgba(0, 0, 0, 0.25);
       border: none;
@@ -213,6 +219,18 @@
       cursor: pointer;
       display: grid;
       place-items: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .close-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .close-btn.shared {
+      background: rgba(255, 255, 255, 0.28);
     }
 
     .slide-container {
@@ -1490,7 +1508,16 @@
         <img id="header-avatar" alt="" />
         <span id="header-name"></span>
       </div>
-      <button class="close-btn" id="close-btn" title="All players">×</button>
+      <div class="story-actions">
+        <button class="close-btn" id="share-btn" type="button" title="Share this slide" aria-label="Share this slide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M8 7l4-4 4 4"/>
+            <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+          </svg>
+        </button>
+        <button class="close-btn" id="close-btn" type="button" title="All players" aria-label="All players">×</button>
+      </div>
     </div>
     <div class="slide-container" id="slide-container"></div>
     <div class="nav-footer">
@@ -1516,11 +1543,13 @@
     const nextBtn = document.getElementById('next-btn');
     const counterEl = document.getElementById('slide-counter');
     const closeBtn = document.getElementById('close-btn');
+    const shareBtn = document.getElementById('share-btn');
     const collectiveHomeBtn = document.getElementById('collective-home-btn');
     const collectiveCloseBtn = document.getElementById('collective-close-btn');
 
     let currentPlayer = null;
     let currentSlide = 0;
+    let shareResetTimer = null;
     let countUpRaf = null;
     let cookieJarRaf = null;
     let collectiveRaf = null;
@@ -2489,13 +2518,12 @@
       prevBtn.disabled = currentSlide === 0;
       nextBtn.textContent = currentSlide === slides.length - 1 ? 'Done' : 'Next →';
       counterEl.textContent = `${currentSlide + 1} / ${slides.length}`;
+      syncStoryUrl();
 
       const copyBtn = document.getElementById('copy-link-btn');
       if (copyBtn) {
         copyBtn.onclick = () => {
-          const url = new URL(window.location.href);
-          url.searchParams.set('player', currentPlayer.name.toLowerCase());
-          navigator.clipboard?.writeText(url.toString());
+          navigator.clipboard?.writeText(storyShareUrl());
           copyBtn.textContent = 'Copied!';
           setTimeout(() => (copyBtn.textContent = 'Copy my link'), 1600);
         };
@@ -2504,18 +2532,62 @@
       if (switchBtn) switchBtn.onclick = showHome;
     }
 
-    function openPlayer(player) {
+    function storyShareUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('jar');
+      if (currentPlayer) {
+        url.searchParams.set('player', currentPlayer.name.toLowerCase());
+        url.searchParams.set('slide', String(currentSlide + 1));
+      }
+      return url.toString();
+    }
+
+    function syncStoryUrl() {
+      if (!currentPlayer) return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('jar');
+      url.searchParams.set('player', currentPlayer.name.toLowerCase());
+      url.searchParams.set('slide', String(currentSlide + 1));
+      window.history.replaceState({}, '', url);
+    }
+
+    async function shareCurrentSlide() {
+      if (!currentPlayer) return;
+      const url = storyShareUrl();
+      const slides = buildSlides(currentPlayer);
+      const title = `${currentPlayer.name}'s 2026 Pips Wrapped`;
+      const text = `${currentPlayer.name}'s Pips Wrapped · ${currentSlide + 1}/${slides.length}`;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title, text, url });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        shareBtn.classList.add('shared');
+        shareBtn.title = 'Link copied';
+        if (shareResetTimer) clearTimeout(shareResetTimer);
+        shareResetTimer = setTimeout(() => {
+          shareBtn.classList.remove('shared');
+          shareBtn.title = 'Share this slide';
+        }, 1600);
+      } catch (_) {
+        window.prompt('Copy this link:', url);
+      }
+    }
+
+    function openPlayer(player, startSlide = 0) {
       currentPlayer = player;
-      currentSlide = 0;
+      const total = buildSlides(player).length;
+      currentSlide = Math.max(0, Math.min(Number(startSlide) || 0, total - 1));
       headerAvatar.src = player.avatar;
       headerName.textContent = player.name;
       homeEl.style.display = 'none';
       collectiveEl.style.display = 'none';
       storyEl.style.display = 'block';
-      const url = new URL(window.location.href);
-      url.searchParams.delete('jar');
-      url.searchParams.set('player', player.name.toLowerCase());
-      window.history.replaceState({}, '', url);
       renderSlide();
     }
 
@@ -2542,6 +2614,7 @@
       homeEl.style.display = 'block';
       const url = new URL(window.location.href);
       url.searchParams.delete('player');
+      url.searchParams.delete('slide');
       url.searchParams.delete('jar');
       window.history.replaceState({}, '', url);
     }
@@ -2612,6 +2685,7 @@
       collectiveEl.style.display = 'block';
       const url = new URL(window.location.href);
       url.searchParams.delete('player');
+      url.searchParams.delete('slide');
       url.searchParams.set('jar', 'collective');
       window.history.replaceState({}, '', url);
       setCollectiveSlide(0);
@@ -3275,6 +3349,7 @@
     };
 
     closeBtn.onclick = showHome;
+    shareBtn.onclick = () => { shareCurrentSlide(); };
     collectiveHomeBtn.onclick = openCollectiveJar;
     collectiveCloseBtn.onclick = showHome;
 
@@ -3307,7 +3382,7 @@
       if (e.key === 'ArrowLeft') prevBtn.click();
     });
 
-    // Direct link support (?player=vanessa or ?jar=collective)
+    // Direct link support (?player=vanessa&slide=3 or ?jar=collective)
     const params = new URLSearchParams(window.location.search);
     if (params.get('jar') === 'collective') {
       openCollectiveJar();
@@ -3315,7 +3390,11 @@
       const param = params.get('player');
       if (param) {
         const match = DATA.players.find(p => p.name.toLowerCase() === param.toLowerCase());
-        if (match) openPlayer(match);
+        if (match) {
+          const slideParam = Number(params.get('slide') || '1');
+          const startSlide = Number.isFinite(slideParam) ? Math.max(0, slideParam - 1) : 0;
+          openPlayer(match, startSlide);
+        }
       }
     }
   </script>
