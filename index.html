@@ -772,6 +772,18 @@
       z-index: 5;
     }
 
+    .triple-slide > .kicker {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .triple-slide > .kicker.show {
+      opacity: 0.8;
+      transform: translateY(0);
+    }
+
     .triple-headline {
       font-size: 56px;
       font-weight: 900;
@@ -2079,6 +2091,7 @@
       }
 
       const cookieLayer = document.getElementById('triple-cookies');
+      const kicker = root.querySelector('.kicker');
       const headline = document.getElementById('triple-headline');
       const sub = document.getElementById('triple-sub');
       const list = document.getElementById('triple-list');
@@ -2109,6 +2122,7 @@
       }).join('');
 
       headline.textContent = '0';
+      if (kicker) kicker.classList.remove('show');
       headline.classList.remove('show');
       sub.classList.remove('show');
       list.classList.remove('show');
@@ -2241,8 +2255,9 @@
         burstConfetti();
       }, pileDone);
 
-      // Reveal count + list after the blast
+      // Reveal copy + list after the blast
       later(() => {
+        if (kicker) kicker.classList.add('show');
         headline.classList.add('show');
         sub.classList.add('show');
         animateNumber(headline, count, 1100);
