@@ -31,7 +31,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
       overflow-x: hidden;
     }
 
@@ -135,9 +135,9 @@
     /* Story / Wrapped Stage */
     #story {
       display: none;
-      width: 100%;
-      max-width: 430px;
-      height: min(760px, 92dvh);
+      width: min(100%, 430px);
+      max-width: 100%;
+      height: min(760px, calc(100dvh - 16px));
       border-radius: var(--radius);
       position: relative;
       overflow: hidden;
@@ -566,15 +566,22 @@
     }
 
     .jar-cookie-tip {
+      align-self: center;
+      box-sizing: border-box;
+      width: fit-content;
+      max-width: 100%;
       min-height: 0;
-      margin-top: 0;
-      padding: 0 10px;
+      margin: 0 auto;
+      padding: 0;
       border-radius: 10px;
       background: transparent;
       border: 1px solid transparent;
       font-size: 12px;
       font-weight: 700;
+      line-height: 1.35;
       text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
       opacity: 0;
       transform: translateY(4px);
       transition: opacity 0.15s ease, transform 0.15s ease, padding 0.15s ease, background 0.15s ease;
@@ -584,9 +591,9 @@
     .jar-cookie-tip.show {
       opacity: 1;
       transform: translateY(0);
-      padding: 5px 10px;
-      background: rgba(0, 0, 0, 0.45);
-      border-color: rgba(255, 255, 255, 0.18);
+      padding: 6px 12px;
+      background: rgba(0, 0, 0, 0.62);
+      border-color: rgba(255, 255, 255, 0.2);
     }
 
     @keyframes jarPulse {
@@ -900,9 +907,9 @@
     /* Collective Cookie Jar */
     #collective {
       display: none;
-      width: 100%;
-      max-width: 430px;
-      height: min(760px, 92dvh);
+      width: min(100%, 430px);
+      max-width: 100%;
+      height: min(760px, calc(100dvh - 16px));
       border-radius: var(--radius);
       position: relative;
       overflow: hidden;
@@ -917,11 +924,12 @@
       position: relative;
       z-index: 2;
       height: 100%;
-      padding: 14px 18px 10px;
+      padding: 12px 14px 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       overflow: hidden;
+      min-height: 0;
     }
 
     .collective-header {
@@ -941,10 +949,15 @@
     .collective-panel {
       flex: 1;
       min-height: 0;
-      overflow-y: auto;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    #collective-panel-contrib {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .collective-panel.is-hidden {
@@ -1099,10 +1112,28 @@
 
     .collective-jar-wrap {
       position: relative;
-      width: 196px;
-      height: 236px;
-      margin: 4px auto 0;
-      flex-shrink: 0;
+      width: min(176px, 42vw);
+      height: min(212px, 50vw);
+      margin: 2px auto 0;
+      flex-shrink: 1;
+      min-height: 150px;
+    }
+
+    @media (max-height: 700px) {
+      .collective-jar-wrap {
+        width: min(150px, 38vw);
+        height: min(180px, 46vw);
+        min-height: 130px;
+      }
+
+      .collective-breakdown {
+        padding: 6px 10px;
+      }
+
+      .collective-count {
+        font-size: 12px;
+        min-height: 16px;
+      }
     }
 
     .collective-jar-wrap .jar,
@@ -1123,11 +1154,15 @@
 
     .collective-breakdown {
       width: 100%;
-      margin-top: 4px;
+      margin-top: 2px;
       background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
-      padding: 8px 12px;
+      padding: 6px 10px;
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .collective-row {
