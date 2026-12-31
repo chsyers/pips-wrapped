@@ -1423,7 +1423,16 @@
     <div class="collective-inner" id="collective-root">
       <div class="collective-header">
         <div class="collective-title" id="collective-title">Collective Cookie Jar</div>
-        <button class="close-btn" id="collective-close-btn" title="Back">×</button>
+        <div class="story-actions">
+          <button class="close-btn" id="collective-share-btn" type="button" title="Share this slide" aria-label="Share this slide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="M8 7l4-4 4 4"/>
+              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+            </svg>
+          </button>
+          <button class="close-btn" id="collective-close-btn" type="button" title="Back" aria-label="Back">×</button>
+        </div>
       </div>
 
       <div class="collective-panel" id="collective-panel-jar">
@@ -1546,10 +1555,12 @@
     const shareBtn = document.getElementById('share-btn');
     const collectiveHomeBtn = document.getElementById('collective-home-btn');
     const collectiveCloseBtn = document.getElementById('collective-close-btn');
+    const collectiveShareBtn = document.getElementById('collective-share-btn');
 
     let currentPlayer = null;
     let currentSlide = 0;
     let shareResetTimer = null;
+    const COLLECTIVE_SLIDE_COUNT = 2;
     let countUpRaf = null;
     let cookieJarRaf = null;
     let collectiveRaf = null;
@@ -2542,6 +2553,14 @@
       return url.toString();
     }
 
+    function collectiveShareUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('player');
+      url.searchParams.set('jar', 'collective');
+      url.searchParams.set('slide', String(collectiveSlide + 1));
+      return url.toString();
+    }
+
     function syncStoryUrl() {
       if (!currentPlayer) return;
       const url = new URL(window.location.href);
@@ -2551,12 +2570,26 @@
       window.history.replaceState({}, '', url);
     }
 
-    async function shareCurrentSlide() {
-      if (!currentPlayer) return;
-      const url = storyShareUrl();
-      const slides = buildSlides(currentPlayer);
-      const title = `${currentPlayer.name}'s 2026 Pips Wrapped`;
-      const text = `${currentPlayer.name}'s Pips Wrapped · ${currentSlide + 1}/${slides.length}`;
+    function syncCollectiveUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('player');
+      url.searchParams.set('jar', 'collective');
+      url.searchParams.set('slide', String(collectiveSlide + 1));
+      window.history.replaceState({}, '', url);
+    }
+
+    function flashShareCopied(btn) {
+      if (!btn) return;
+      btn.classList.add('shared');
+      btn.title = 'Link copied';
+      if (shareResetTimer) clearTimeout(shareResetTimer);
+      shareResetTimer = setTimeout(() => {
+        btn.classList.remove('shared');
+        btn.title = 'Share this slide';
+      }, 1600);
+    }
+
+    async function shareLink(url, title, text, btn) {
       try {
         if (navigator.share) {
           await navigator.share({ title, text, url });
@@ -2567,16 +2600,32 @@
       }
       try {
         await navigator.clipboard.writeText(url);
-        shareBtn.classList.add('shared');
-        shareBtn.title = 'Link copied';
-        if (shareResetTimer) clearTimeout(shareResetTimer);
-        shareResetTimer = setTimeout(() => {
-          shareBtn.classList.remove('shared');
-          shareBtn.title = 'Share this slide';
-        }, 1600);
+        flashShareCopied(btn);
       } catch (_) {
         window.prompt('Copy this link:', url);
       }
+    }
+
+    async function shareCurrentSlide() {
+      if (!currentPlayer) return;
+      const slides = buildSlides(currentPlayer);
+      await shareLink(
+        storyShareUrl(),
+        `${currentPlayer.name}'s 2026 Pips Wrapped`,
+        `${currentPlayer.name}'s Pips Wrapped · ${currentSlide + 1}/${slides.length}`,
+        shareBtn,
+      );
+    }
+
+    async function shareCollectiveSlide() {
+      const names = ['Collective Cookie Jar', 'Cookie Contributions'];
+      const name = names[collectiveSlide] || names[0];
+      await shareLink(
+        collectiveShareUrl(),
+        '2026 Pips Wrapped · Collective',
+        `${name} · ${collectiveSlide + 1}/${COLLECTIVE_SLIDE_COUNT}`,
+        collectiveShareBtn,
+      );
     }
 
     function openPlayer(player, startSlide = 0) {
@@ -2655,23 +2704,25 @@
     }
 
     function setCollectiveSlide(i) {
-      collectiveSlide = i;
+      collectiveSlide = Math.max(0, Math.min(i, COLLECTIVE_SLIDE_COUNT - 1));
       const jarPanel = document.getElementById('collective-panel-jar');
       const contribPanel = document.getElementById('collective-panel-contrib');
       const title = document.getElementById('collective-title');
       const prev = document.getElementById('collective-prev-btn');
       const next = document.getElementById('collective-next-btn');
       const counter = document.getElementById('collective-counter');
-      jarPanel.classList.toggle('is-hidden', i !== 0);
-      contribPanel.classList.toggle('is-hidden', i !== 1);
-      title.textContent = i === 0 ? 'Collective Cookie Jar' : 'Cookie Contributions';
-      counter.textContent = `${i + 1} / 2`;
-      prev.disabled = i === 0;
-      next.textContent = i === 1 ? 'Done' : 'Next →';
-      if (i === 1) initContribTimeline();
+      jarPanel.classList.toggle('is-hidden', collectiveSlide !== 0);
+      contribPanel.classList.toggle('is-hidden', collectiveSlide !== 1);
+      title.textContent = collectiveSlide === 0 ? 'Collective Cookie Jar' : 'Cookie Contributions';
+      counter.textContent = `${collectiveSlide + 1} / ${COLLECTIVE_SLIDE_COUNT}`;
+      prev.disabled = collectiveSlide === 0;
+      next.textContent = collectiveSlide === COLLECTIVE_SLIDE_COUNT - 1 ? 'Done' : 'Next →';
+      syncCollectiveUrl();
+      if (collectiveSlide === 1) initContribTimeline();
+      else if (collectiveSlide === 0) initCollectiveJar();
     }
 
-    function openCollectiveJar() {
+    function openCollectiveJar(startSlide = 0) {
       if (collectiveRaf) {
         cancelAnimationFrame(collectiveRaf);
         collectiveRaf = null;
@@ -2683,13 +2734,7 @@
       homeEl.style.display = 'none';
       storyEl.style.display = 'none';
       collectiveEl.style.display = 'block';
-      const url = new URL(window.location.href);
-      url.searchParams.delete('player');
-      url.searchParams.delete('slide');
-      url.searchParams.set('jar', 'collective');
-      window.history.replaceState({}, '', url);
-      setCollectiveSlide(0);
-      initCollectiveJar();
+      setCollectiveSlide(startSlide);
     }
 
     function initContribTimeline() {
@@ -3350,14 +3395,15 @@
 
     closeBtn.onclick = showHome;
     shareBtn.onclick = () => { shareCurrentSlide(); };
-    collectiveHomeBtn.onclick = openCollectiveJar;
+    collectiveHomeBtn.onclick = () => openCollectiveJar(0);
     collectiveCloseBtn.onclick = showHome;
+    collectiveShareBtn.onclick = () => { shareCollectiveSlide(); };
 
     document.getElementById('collective-prev-btn').onclick = () => {
       if (collectiveSlide > 0) setCollectiveSlide(collectiveSlide - 1);
     };
     document.getElementById('collective-next-btn').onclick = () => {
-      if (collectiveSlide < 1) setCollectiveSlide(collectiveSlide + 1);
+      if (collectiveSlide < COLLECTIVE_SLIDE_COUNT - 1) setCollectiveSlide(collectiveSlide + 1);
       else showHome();
     };
 
@@ -3382,10 +3428,12 @@
       if (e.key === 'ArrowLeft') prevBtn.click();
     });
 
-    // Direct link support (?player=vanessa&slide=3 or ?jar=collective)
+    // Direct link support (?player=vanessa&slide=3 or ?jar=collective&slide=2)
     const params = new URLSearchParams(window.location.search);
     if (params.get('jar') === 'collective') {
-      openCollectiveJar();
+      const slideParam = Number(params.get('slide') || '1');
+      const startSlide = Number.isFinite(slideParam) ? Math.max(0, slideParam - 1) : 0;
+      openCollectiveJar(startSlide);
     } else {
       const param = params.get('player');
       if (param) {
