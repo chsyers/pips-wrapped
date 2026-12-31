@@ -3362,7 +3362,6 @@
             <div class="summary-item"><div class="k">Cookie Contributions</div><div class="v">${p.cookies.total}</div></div>
           </div>
           <div class="actions">
-            <button class="btn btn-primary" id="copy-link-btn">Copy my link</button>
             <button class="btn btn-ghost" id="switch-btn">All players</button>
           </div>
         `
@@ -3408,14 +3407,6 @@
       counterEl.textContent = `${currentSlide + 1} / ${slides.length}`;
       syncStoryUrl();
 
-      const copyBtn = document.getElementById('copy-link-btn');
-      if (copyBtn) {
-        copyBtn.onclick = () => {
-          navigator.clipboard?.writeText(storyShareUrl());
-          copyBtn.textContent = 'Copied!';
-          setTimeout(() => (copyBtn.textContent = 'Copy my link'), 1600);
-        };
-      }
       const switchBtn = document.getElementById('switch-btn');
       if (switchBtn) switchBtn.onclick = showHome;
     }
