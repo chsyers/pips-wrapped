@@ -2563,6 +2563,8 @@
       let activeJarCookie = null;
       let activeTlMark = null;
       const marksByKey = new Map();
+      let calloutHideTid = null;
+      const CALLOUT_HOLD_MS = 750;
 
       function cookieKey(cookie) {
         return `${cookie.date || ''}__${cookie.time || ''}`;
@@ -2575,6 +2577,24 @@
 
       function fmtCookieDateIso(iso) {
         return fmtCookieDateFromMs(Date.parse(iso));
+      }
+
+      function flashHardCallout(text) {
+        if (calloutHideTid) {
+          clearTimeout(calloutHideTid);
+          calloutHideTid = null;
+        }
+        if (!text) {
+          callout.textContent = '';
+          callout.classList.remove('show');
+          return;
+        }
+        callout.textContent = text;
+        callout.classList.add('show');
+        calloutHideTid = setTimeout(() => {
+          calloutHideTid = null;
+          callout.classList.remove('show');
+        }, CALLOUT_HOLD_MS);
       }
 
       function pctForMs(ms) {
@@ -2812,8 +2832,12 @@
         paintHardRow();
         paintSoftRows();
         updateGrand();
-        callout.textContent = fmtCookieDateFromMs(ms);
-        callout.classList.add('show');
+        // Only flash dates while scrubbing — end-of-playback seek must not re-show the last cookie.
+        if (scrubbing) {
+          flashHardCallout(landedHard > 0 ? fmtCookieDateIso(hardCookies[nextCookie - 1].date) : '');
+        } else if (landedHard === 0) {
+          flashHardCallout('');
+        }
         finale.textContent = ms >= trackEnd - 1 ? (DATA.cookie_caveat || '') : '';
         if (ms >= trackEnd - 1) totGrand.textContent = fmtScore(total);
       }
@@ -2861,11 +2885,10 @@
         cursorMs = ms;
         setTimelineProgress(pctForMs(ms));
         tickSoftForward(ms);
-        callout.textContent = fmtCookieDateFromMs(ms);
-        callout.classList.add('show');
 
         while (nextCookie < cookieTimes.length && cookieTimes[nextCookie] <= ms) {
           const cookie = hardCookies[nextCookie];
+          flashHardCallout(fmtCookieDateIso(cookie.date));
           spawnCookieAnimated(cookie, pctForMs(cookieTimes[nextCookie]));
           nextCookie += 1;
         }
@@ -2878,9 +2901,6 @@
         cookieJarRaf = null;
         playing = false;
         seekTo(trackEnd);
-        setTimeout(() => {
-          if (!scrubbing && cursorMs >= trackEnd - 1) callout.classList.remove('show');
-        }, 450);
       }
 
       function startPlaybackFrom(ms) {
@@ -3908,12 +3928,28 @@
         rows.forEach(row => breakdown.appendChild(row));
       }
 
+      let calloutHideTid = null;
+      const CALLOUT_HOLD_MS = 750;
+
       function setCallout(cookie, ms) {
+        if (calloutHideTid) {
+          clearTimeout(calloutHideTid);
+          calloutHideTid = null;
+        }
+        if (!cookie) {
+          callout.innerHTML = '';
+          callout.classList.remove('show');
+          return;
+        }
         callout.innerHTML = `
           <img src="${cookie.avatar}" alt="" style="--player-color:${cookie.color}" />
-          <span>${fmtDate(ms)} · ${cookie.time}</span>
+          <span>${cookie.player} · ${fmtDate(ms)}</span>
         `;
         callout.classList.add('show');
+        calloutHideTid = setTimeout(() => {
+          calloutHideTid = null;
+          callout.classList.remove('show');
+        }, CALLOUT_HOLD_MS);
       }
 
       function cookieKey(c) {
@@ -3956,9 +3992,8 @@
         activeJarCookie = cookieEl;
         cookieEl.classList.add('active');
         const date = cookieEl.dataset.date;
-        const time = cookieEl.dataset.time;
         const player = cookieEl.dataset.player;
-        jarTip.textContent = `${player} · ${fmtDate(Date.parse(date))} · ${time}`;
+        jarTip.textContent = `${player} · ${fmtDate(Date.parse(date))}`;
         jarTip.classList.add('show');
         const mark = marksByKey.get(cookieEl.dataset.key);
         if (mark) {
@@ -4127,9 +4162,13 @@
         setProgress(pctForMs(ms));
         countEl.textContent = `${landed}/${HARD_GOAL}`;
         paintBreakdown();
-        callout.innerHTML = '';
-        callout.textContent = fmtDate(ms);
-        callout.classList.add('show');
+        // Only flash dates while scrubbing — end-of-playback seek must not re-show the last cookie.
+        if (scrubbing) {
+          if (landed > 0) setCallout(cookies[next - 1], cookieTimes[next - 1]);
+          else setCallout(null);
+        } else if (landed === 0) {
+          setCallout(null);
+        }
       }
 
       function msFromClientX(clientX) {
@@ -4156,8 +4195,6 @@
         const ms = playOriginMs + (trackEnd - playOriginMs) * t;
         cursorMs = ms;
         setProgress(pctForMs(ms));
-        callout.textContent = fmtDate(ms);
-        callout.classList.add('show');
 
         while (next < cookieTimes.length && cookieTimes[next] <= ms) {
           const cookie = cookies[next];
@@ -4174,9 +4211,6 @@
         collectiveRaf = null;
         playing = false;
         seekTo(trackEnd);
-        setTimeout(() => {
-          if (!scrubbing && cursorMs >= trackEnd - 1) callout.classList.remove('show');
-        }, 500);
       }
 
       function startPlaybackFrom(ms) {
