@@ -1420,6 +1420,71 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Domino flood transition (first → second slide) */
+    #domino-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      background: transparent;
+    }
+
+    #domino-fx.on {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .pip-domino {
+      position: absolute;
+      width: 52px;
+      height: 98px;
+      border-radius: 14px;
+      background:
+        linear-gradient(155deg, #f8f4ec 0%, #efe8dc 55%, #e7dfd2 100%);
+      border: 3.5px solid #2d2d2d;
+      box-shadow:
+        inset -3px -5px 0 rgba(55, 52, 48, 0.14),
+        inset 2px 2px 0 rgba(255, 255, 255, 0.65),
+        2px 3px 0 rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      padding: 5px 4px;
+      gap: 0;
+      will-change: transform, opacity;
+    }
+
+    .pip-half {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pip-divider {
+      height: 2px;
+      margin: 2px 6px;
+      border-radius: 999px;
+      background: rgba(45, 45, 45, 0.28);
+      flex-shrink: 0;
+    }
+
+    .pip-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      margin: -4.5px 0 0 -4.5px;
+      border-radius: 50%;
+      background: #2d2d2d;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #domino-fx { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -1548,6 +1613,7 @@
       <span class="slide-counter" id="slide-counter"></span>
       <button class="nav-btn" id="next-btn">Next <span aria-hidden="true">→</span></button>
     </div>
+    <div id="domino-fx" aria-hidden="true"></div>
   </section>
 
   <script src="data.js"></script>
@@ -1582,6 +1648,27 @@
     let contribRaf = null;
     let tripleRaf = null;
     let tripleTimers = [];
+    let dominoFxPlaying = false;
+    const dominoFxEl = document.getElementById('domino-fx');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const PIP_DOT_LAYOUT = {
+      0: [],
+      1: [[50, 50]],
+      2: [[28, 28], [72, 72]],
+      3: [[28, 28], [50, 50], [72, 72]],
+      4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+      5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+      6: [[28, 22], [72, 22], [28, 50], [72, 50], [28, 78], [72, 78]],
+    };
+
+    // A few real faces from the Pips set, mixed with random doubles.
+    const PIP_FACE_PAIRS = [
+      [1, 2], [3, 6], [3, 4], [4, 5], [5, 3],
+      [0, 5], [2, 2], [0, 3], [2, 6], [1, 4],
+      [1, 0], [1, 1], [0, 0], [4, 4], [6, 6],
+      [5, 5], [3, 3], [0, 6], [4, 1], [6, 2],
+    ];
 
     function hexToRgba(hex, alpha) {
       const h = hex.replace('#', '');
@@ -1589,6 +1676,110 @@
       const g = parseInt(h.slice(2, 4), 16);
       const b = parseInt(h.slice(4, 6), 16);
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function pipHalfHtml(n) {
+      const dots = (PIP_DOT_LAYOUT[n] || [])
+        .map(([x, y]) => `<span class="pip-dot" style="left:${x}%;top:${y}%"></span>`)
+        .join('');
+      return `<div class="pip-half">${dots}</div>`;
+    }
+
+    function makePipDomino(a, b) {
+      const el = document.createElement('div');
+      el.className = 'pip-domino';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `${pipHalfHtml(a)}<div class="pip-divider"></div>${pipHalfHtml(b)}`;
+      return el;
+    }
+
+    function clearDominoFx() {
+      if (!dominoFxEl) return;
+      dominoFxEl.classList.remove('on');
+      dominoFxEl.innerHTML = '';
+      dominoFxPlaying = false;
+    }
+
+    async function playDominoTransition(onCovered) {
+      if (!dominoFxEl || prefersReducedMotion) {
+        onCovered?.();
+        return;
+      }
+
+      dominoFxPlaying = true;
+      dominoFxEl.innerHTML = '';
+      dominoFxEl.classList.add('on');
+
+      const w = storyEl.clientWidth || 390;
+      const h = storyEl.clientHeight || 700;
+      const tileW = 52;
+      const tileH = 98;
+      const gapX = -2;
+      const gapY = -2;
+      const stepX = tileW + gapX;
+      const stepY = tileH + gapY;
+      const cols = Math.ceil(w / stepX) + 1;
+      const rows = Math.ceil(h / stepY) + 1;
+      const cx = (cols - 1) / 2;
+      const cy = (rows - 1) / 2;
+      const tiles = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const pair = PIP_FACE_PAIRS[Math.floor(Math.random() * PIP_FACE_PAIRS.length)];
+          const a = Math.random() < 0.55 ? pair[0] : Math.floor(Math.random() * 7);
+          const b = Math.random() < 0.55 ? pair[1] : Math.floor(Math.random() * 7);
+          const el = makePipDomino(a, b);
+          const jitter = (Math.random() - 0.5) * 10;
+          const ox = (Math.random() - 0.5) * 6;
+          const oy = (Math.random() - 0.5) * 6;
+          el.style.left = `${c * stepX - 6 + ox}px`;
+          el.style.top = `${r * stepY - 8 + oy}px`;
+          el.style.transform = `scale(0.12) rotate(${jitter}deg)`;
+          el.style.opacity = '0';
+          dominoFxEl.appendChild(el);
+          tiles.push({ el, jitter, dist: Math.hypot(c - cx, r - cy) });
+        }
+      }
+
+      const enterAnims = tiles.map(({ el, jitter, dist }) => el.animate(
+        [
+          { opacity: 0, transform: `scale(0.12) rotate(${jitter - 18}deg)` },
+          { opacity: 1, transform: `scale(1.06) rotate(${jitter}deg)`, offset: 0.72 },
+          { opacity: 1, transform: `scale(1) rotate(${jitter}deg)` },
+        ],
+        {
+          duration: 340,
+          delay: dist * 38 + Math.random() * 50,
+          easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.15)',
+          fill: 'forwards',
+        }
+      ));
+
+      await Promise.all(enterAnims.map(a => a.finished.catch(() => {})));
+      onCovered?.();
+      await new Promise(r => setTimeout(r, 140));
+
+      const exitAnims = tiles.map(({ el, jitter }) => {
+        const dx = (Math.random() - 0.5) * 260;
+        const rot = jitter + (Math.random() < 0.5 ? -1 : 1) * (220 + Math.random() * 520);
+        return el.animate(
+          [
+            { opacity: 1, transform: `translate(0px, 0px) rotate(${jitter}deg) scale(1)` },
+            { opacity: 1, transform: `translate(${dx * 0.35}px, 18%) rotate(${rot * 0.45}deg) scale(1)`, offset: 0.35 },
+            { opacity: 0, transform: `translate(${dx}px, 125%) rotate(${rot}deg) scale(0.88)` },
+          ],
+          {
+            duration: 720 + Math.random() * 380,
+            delay: Math.random() * 260,
+            easing: 'cubic-bezier(0.4, 0.02, 0.7, 1)',
+            fill: 'forwards',
+          }
+        );
+      });
+
+      await Promise.all(exitAnims.map(a => a.finished.catch(() => {})));
+      clearDominoFx();
     }
 
     function wrappedTrackEndMs() {
@@ -2675,6 +2866,7 @@
         tripleRaf = null;
       }
       while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      clearDominoFx();
       storyEl.style.display = 'none';
       collectiveEl.style.display = 'none';
       homeEl.style.display = 'block';
@@ -3394,6 +3586,7 @@
     });
 
     prevBtn.onclick = () => {
+      if (dominoFxPlaying) return;
       if (currentSlide > 0) {
         currentSlide--;
         renderSlide();
@@ -3401,10 +3594,18 @@
     };
 
     nextBtn.onclick = () => {
+      if (dominoFxPlaying) return;
       const total = buildSlides(currentPlayer).length;
       if (currentSlide < total - 1) {
-        currentSlide++;
-        renderSlide();
+        if (currentSlide === 0) {
+          playDominoTransition(() => {
+            currentSlide = 1;
+            renderSlide();
+          });
+        } else {
+          currentSlide++;
+          renderSlide();
+        }
       } else {
         showHome();
       }
