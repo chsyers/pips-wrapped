@@ -1715,11 +1715,11 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      // Slight overlap — tiles sit nearly edge-to-edge.
-      const tileW = 56;
-      const tileH = 104;
-      const stepX = 52;
-      const stepY = 98;
+      // No overlap — small gutters between tiles; cream cover fills the seams.
+      const tileW = 52;
+      const tileH = 98;
+      const stepX = 58;
+      const stepY = 106;
       const cols = Math.ceil(w / stepX) + 3;
       const rows = Math.ceil(h / stepY) + 3;
       const originX = -stepX;
