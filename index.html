@@ -1673,6 +1673,7 @@
       let landedHard = 0;
       let landedMedium = 0;
       let landedEasy = 0;
+      let animGen = 0;
       let cursorMs = trackStart;
       let scrubbing = false;
       let playing = true;
@@ -1707,7 +1708,7 @@
       }
 
       function dropIntoJar(cookie, key, { pulse = true } = {}) {
-        if (jarFill.querySelector(`.jar-cookie[data-key="${CSS.escape(key)}"]`)) return;
+        if (jarFill.querySelector(`.jar-cookie[data-key="${CSS.escape(key)}"]`)) return false;
         const crumbs = [...jarFill.querySelectorAll('.jar-cookie')];
         if (crumbs.length >= 18) jarFill.removeChild(crumbs[0]);
         const span = document.createElement('button');
@@ -1726,6 +1727,7 @@
           void jarFill.offsetWidth;
           jarFill.classList.add('pulse');
         }
+        return true;
       }
 
       function placeMark(cookie, pct) {
@@ -1741,7 +1743,7 @@
         return mark;
       }
 
-      function flyFromMark(mark, cookie, key) {
+      function flyFromMark(mark, cookie, key, spawnGen) {
         const rootRect = root.getBoundingClientRect();
         const markRect = mark.getBoundingClientRect();
         const jarRect = jarWrap.getBoundingClientRect();
@@ -1763,9 +1765,10 @@
 
         const tid = setTimeout(() => {
           crumb.remove();
+          if (spawnGen !== animGen) return;
           if (!pendingLand.has(key)) return;
           pendingLand.delete(key);
-          dropIntoJar(cookie, key);
+          if (!dropIntoJar(cookie, key)) return;
           landedHard += 1;
           paintHardRow();
           updateGrand();
@@ -1776,6 +1779,7 @@
       function spawnCookieAnimated(cookie, pct) {
         const key = cookieKey(cookie);
         if (marksByKey.has(key)) return;
+        const spawnGen = animGen;
         const mark = document.createElement('div');
         mark.className = 'tl-mark show';
         mark.textContent = '🍪';
@@ -1784,9 +1788,10 @@
         tlTrack.appendChild(mark);
         marksByKey.set(key, mark);
         requestAnimationFrame(() => {
+          if (spawnGen !== animGen) return;
           if (!marksByKey.has(key)) return;
           mark.classList.add('spent');
-          flyFromMark(mark, cookie, key);
+          flyFromMark(mark, cookie, key, spawnGen);
         });
       }
 
@@ -1807,6 +1812,7 @@
       function seekTo(ms) {
         ms = Math.min(trackEnd, Math.max(trackStart, ms));
         cursorMs = ms;
+        animGen += 1;
         clearFlyEffects();
         hideJarTip();
         [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
@@ -2928,6 +2934,7 @@
       const cookieTimes = cookies.map(c => Date.parse(c.date));
       let next = 0;
       let landed = 0;
+      let animGen = 0;
       let cursorMs = trackStart;
       let scrubbing = false;
       let playing = true;
@@ -2956,7 +2963,7 @@
       }
 
       function dropIntoJar(cookie, key, { pulse = true } = {}) {
-        if (jarFill.querySelector(`[data-key="${CSS.escape(key)}"]`)) return;
+        if (jarFill.querySelector(`[data-key="${CSS.escape(key)}"]`)) return false;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'jar-cookie';
@@ -2973,6 +2980,7 @@
           void jarFill.offsetWidth;
           jarFill.classList.add('pulse');
         }
+        return true;
       }
 
       function placeMark(cookie, pct) {
@@ -2989,7 +2997,7 @@
         return mark;
       }
 
-      function flyFromMark(mark, cookie, key) {
+      function flyFromMark(mark, cookie, key, spawnGen) {
         const rootRect = root.getBoundingClientRect();
         const markRect = mark.getBoundingClientRect();
         const jarRect = jarWrap.getBoundingClientRect();
@@ -3011,9 +3019,10 @@
 
         const tid = setTimeout(() => {
           crumb.remove();
+          if (spawnGen !== animGen) return;
           if (!pendingLand.has(key)) return;
           pendingLand.delete(key);
-          dropIntoJar(cookie, key);
+          if (!dropIntoJar(cookie, key)) return;
           landed += 1;
           landedByPlayer[cookie.player] = (landedByPlayer[cookie.player] || 0) + 1;
           paintBreakdown();
@@ -3025,6 +3034,7 @@
       function spawnCookieAnimated(cookie, pct) {
         const key = cookieKey(cookie);
         if (marksByKey.has(key)) return;
+        const spawnGen = animGen;
         const mark = document.createElement('div');
         mark.className = 'tl-mark show';
         mark.textContent = '🍪';
@@ -3034,15 +3044,17 @@
         tlTrack.appendChild(mark);
         marksByKey.set(key, mark);
         requestAnimationFrame(() => {
+          if (spawnGen !== animGen) return;
           if (!marksByKey.has(key)) return;
           mark.classList.add('spent');
-          flyFromMark(mark, cookie, key);
+          flyFromMark(mark, cookie, key, spawnGen);
         });
       }
 
       function seekTo(ms) {
         ms = Math.min(trackEnd, Math.max(trackStart, ms));
         cursorMs = ms;
+        animGen += 1;
         clearFlyEffects();
         hideTip();
         [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
