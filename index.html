@@ -1526,12 +1526,21 @@
       grid-template-columns: repeat(var(--cols), var(--cell));
       grid-template-rows: repeat(var(--rows), var(--cell));
       gap: var(--gap);
+      overflow: visible;
+    }
+
+    .pips-board-outlines {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
     }
 
     .pips-cell {
       border-radius: 12px;
       background: var(--fill);
-      border: 2px dashed var(--dash);
       opacity: 0;
       transform: scale(0.7);
       box-sizing: border-box;
@@ -1946,6 +1955,91 @@
       };
     }
 
+    // Continuous dashed perimeter around a zone (polyomino), sitting in the gutters.
+    function zoneOutlinePath(cells, cellSize, gap) {
+      const step = cellSize + gap;
+      const set = new Set(cells.map(([r, c]) => `${r},${c}`));
+      const has = (r, c) => set.has(`${r},${c}`);
+      const cornerR = Math.min(11, cellSize * 0.2);
+
+      // Directed unit-grid edges on the step lattice (cell occupies [c,r]–[c+1,r+1]).
+      const edges = [];
+      for (const [r, c] of cells) {
+        if (!has(r - 1, c)) edges.push([c, r, c + 1, r]);
+        if (!has(r + 1, c)) edges.push([c + 1, r + 1, c, r + 1]);
+        if (!has(r, c - 1)) edges.push([c, r + 1, c, r]);
+        if (!has(r, c + 1)) edges.push([c + 1, r, c + 1, r + 1]);
+      }
+      if (!edges.length) return '';
+
+      const vKey = (x, y) => `${x},${y}`;
+      const unused = new Set(edges.map((_, i) => i));
+      const byStart = new Map();
+      edges.forEach((e, i) => {
+        const k = vKey(e[0], e[1]);
+        if (!byStart.has(k)) byStart.set(k, []);
+        byStart.get(k).push(i);
+      });
+
+      const loops = [];
+      while (unused.size) {
+        let idx = unused.values().next().value;
+        unused.delete(idx);
+        let [x0, y0, x1, y1] = edges[idx];
+        const pts = [[x0, y0], [x1, y1]];
+        let cx = x1;
+        let cy = y1;
+        let guard = 0;
+        while (guard++ < 400) {
+          const opts = byStart.get(vKey(cx, cy)) || [];
+          const next = opts.find(i => unused.has(i));
+          if (next == null) break;
+          unused.delete(next);
+          const e = edges[next];
+          cx = e[2];
+          cy = e[3];
+          pts.push([cx, cy]);
+          if (cx === x0 && cy === y0) break;
+        }
+        if (pts.length > 2) loops.push(pts);
+      }
+
+      const toPx = (x, y) => [x * step, y * step];
+
+      return loops.map(rawPts => {
+        let pts = rawPts;
+        // Drop duplicate close point if present; we'll close with Z.
+        if (pts.length > 1) {
+          const a = pts[0];
+          const b = pts[pts.length - 1];
+          if (a[0] === b[0] && a[1] === b[1]) pts = pts.slice(0, -1);
+        }
+        if (pts.length < 3) return '';
+        const n = pts.length;
+        const px = pts.map(([x, y]) => toPx(x, y));
+        let d = '';
+        for (let i = 0; i < n; i++) {
+          const prev = px[(i - 1 + n) % n];
+          const cur = px[i];
+          const next = px[(i + 1) % n];
+          const vx1 = cur[0] - prev[0];
+          const vy1 = cur[1] - prev[1];
+          const vx2 = next[0] - cur[0];
+          const vy2 = next[1] - cur[1];
+          const len1 = Math.hypot(vx1, vy1) || 1;
+          const len2 = Math.hypot(vx2, vy2) || 1;
+          const r1 = Math.min(cornerR, len1 / 2);
+          const r2 = Math.min(cornerR, len2 / 2);
+          const p1 = [cur[0] - (vx1 / len1) * r1, cur[1] - (vy1 / len1) * r1];
+          const p2 = [cur[0] + (vx2 / len2) * r2, cur[1] + (vy2 / len2) * r2];
+          if (i === 0) d += `M ${p1[0]} ${p1[1]} `;
+          else d += `L ${p1[0]} ${p1[1]} `;
+          d += `Q ${cur[0]} ${cur[1]} ${p2[0]} ${p2[1]} `;
+        }
+        return d + 'Z';
+      }).filter(Boolean).join(' ');
+    }
+
     async function playBoardTransition(onCovered, onDone) {
       if (!dominoFxEl || prefersReducedMotion) {
         onCovered?.();
@@ -1993,11 +2087,37 @@
           el.style.gridRow = String(r + 1);
           el.style.gridColumn = String(c + 1);
           el.style.setProperty('--fill', zone.fill);
-          el.style.setProperty('--dash', zone.dash);
           board.appendChild(el);
           cellNodes.push(el);
         }
       }
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.classList.add('pips-board-outlines');
+      const boardW = PIPS_BOARD_COLS * cell + (PIPS_BOARD_COLS - 1) * gap;
+      const boardH = PIPS_BOARD_ROWS * cell + (PIPS_BOARD_ROWS - 1) * gap;
+      // Step-lattice outlines extend one gap past the last cell into the gutter.
+      svg.setAttribute('viewBox', `0 0 ${boardW + gap} ${boardH + gap}`);
+      svg.setAttribute('width', String(boardW + gap));
+      svg.setAttribute('height', String(boardH + gap));
+      const outlineNodes = [];
+      for (const zone of PIPS_BOARD_ZONES) {
+        const d = zoneOutlinePath(zone.cells, cell, gap);
+        if (!d) continue;
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', zone.dash);
+        path.setAttribute('stroke-width', String(Math.max(2.4, cell * 0.045)));
+        path.setAttribute('stroke-dasharray', `${Math.max(5, cell * 0.1)} ${Math.max(4, cell * 0.08)}`);
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('stroke-linecap', 'round');
+        path.style.opacity = '0';
+        svg.appendChild(path);
+        outlineNodes.push(path);
+      }
+      board.appendChild(svg);
 
       const badges = [];
       let badgeId = 0;
@@ -2010,13 +2130,13 @@
         badge.style.left = `${pt.x}px`;
         badge.style.top = `${pt.y}px`;
         const mid = `pipsBite${badgeId++}`;
-        // Diamond with a circular bite hugging the cell's rounded BR corner (NW edge).
+        // Rounded diamond with a circular bite on the top-left (faces the cell corner).
         badge.innerHTML = `
           <svg class="pips-badge-svg" viewBox="0 0 40 40" aria-hidden="true">
             <defs>
-              <mask id="${mid}" maskUnits="userSpaceOnUse" x="-8" y="-8" width="56" height="56">
-                <rect x="6" y="6" width="28" height="28" rx="7.5" fill="#fff" transform="rotate(45 20 20)"/>
-                <circle cx="0" cy="0" r="14" fill="#000"/>
+              <mask id="${mid}" maskUnits="userSpaceOnUse" x="-4" y="-4" width="48" height="48">
+                <rect x="7" y="7" width="26" height="26" rx="7" fill="#fff" transform="rotate(45 20 20)"/>
+                <circle cx="11" cy="11" r="9" fill="#000"/>
               </mask>
             </defs>
             <rect width="40" height="40" fill="${zone.badgeColor}" mask="url(#${mid})"/>
@@ -2039,6 +2159,18 @@
           fill: 'forwards',
         }
       ));
+      const outlineAnims = outlineNodes.map((el, i) => el.animate(
+        [
+          { opacity: 0 },
+          { opacity: 1 },
+        ],
+        {
+          duration: 280,
+          delay: 80 + i * 12,
+          easing: 'ease-out',
+          fill: 'forwards',
+        }
+      ));
       const badgeAnims = badges.map((el, i) => el.animate(
         [
           { opacity: 0, transform: 'translate(-30%, -30%) scale(0.3)' },
@@ -2055,6 +2187,7 @@
 
       await Promise.all([
         ...cellAnims.map(a => a.finished.catch(() => {})),
+        ...outlineAnims.map(a => a.finished.catch(() => {})),
         ...badgeAnims.map(a => a.finished.catch(() => {})),
       ]);
 
