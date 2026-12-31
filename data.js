@@ -463,19 +463,28 @@ window.PIPS_WRAPPED_2026 = {
             "date": "2026-09-10",
             "label": "September 10, 2026",
             "time": "1:00",
-            "puzzle": "#389"
+            "hard_time": "1:00",
+            "puzzle": "#389",
+            "easy_time": "0:20",
+            "medium_time": "0:17"
           },
           {
             "date": "2026-10-15",
             "label": "October 15, 2026",
             "time": "0:51",
-            "puzzle": "#424"
+            "hard_time": "0:51",
+            "puzzle": "#424",
+            "easy_time": "0:14",
+            "medium_time": "0:23"
           },
           {
             "date": "2026-10-27",
             "label": "October 27, 2026",
             "time": "0:53",
-            "puzzle": "#436"
+            "hard_time": "0:53",
+            "puzzle": "#436",
+            "easy_time": "0:18",
+            "medium_time": "0:31"
           }
         ],
         "track_start": "2026-01-01",
@@ -914,19 +923,28 @@ window.PIPS_WRAPPED_2026 = {
             "date": "2026-09-27",
             "label": "September 27, 2026",
             "time": "0:33",
-            "puzzle": "#406"
+            "hard_time": "0:33",
+            "puzzle": "#406",
+            "easy_time": "0:12",
+            "medium_time": "0:24"
           },
           {
             "date": "2026-10-07",
             "label": "October 7, 2026",
             "time": "1:00",
-            "puzzle": "#416"
+            "hard_time": "1:00",
+            "puzzle": "#416",
+            "easy_time": "0:11",
+            "medium_time": "0:19"
           },
           {
             "date": "2026-10-15",
             "label": "October 15, 2026",
             "time": "0:44",
-            "puzzle": "#424"
+            "hard_time": "0:44",
+            "puzzle": "#424",
+            "easy_time": "0:12",
+            "medium_time": "0:22"
           }
         ],
         "track_start": "2026-01-01",

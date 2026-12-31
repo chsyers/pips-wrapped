@@ -809,9 +809,9 @@
     .triple-day {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: flex-start;
       gap: 12px;
-      padding: 9px 4px;
+      padding: 10px 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       text-align: left;
       opacity: 0;
@@ -828,9 +828,25 @@
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
+    .triple-day-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
     .triple-day .when {
       font-weight: 700;
       font-size: 14px;
+    }
+
+    .triple-day .times {
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      line-height: 1.35;
     }
 
     .triple-day .meta {
@@ -839,6 +855,7 @@
       opacity: 0.8;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      padding-top: 1px;
     }
 
     /* Collective Cookie Jar */
@@ -2037,9 +2054,18 @@
           : (d.label || '');
         const puzzle = (d.puzzle || '').replace(/^#/, '');
         const meta = puzzle ? `Pips #${puzzle}` : '';
+        const bits = [];
+        if (d.easy_time) bits.push(`🟢 ${d.easy_time}`);
+        if (d.medium_time) bits.push(`🟡 ${d.medium_time}`);
+        const hardTime = d.hard_time || d.time;
+        if (hardTime) bits.push(`🔴 ${hardTime}`);
+        const times = bits.length ? `<span class="times">${bits.join(' · ')}</span>` : '';
         return `
           <div class="triple-day">
-            <span class="when">${when}</span>
+            <div class="triple-day-main">
+              <span class="when">${when}</span>
+              ${times}
+            </div>
             <span class="meta">${meta}</span>
           </div>
         `;
