@@ -1437,8 +1437,7 @@
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      /* Solid cover so rounded-corner cutouts never reveal the slide underneath. */
-      background: #ebe4d8;
+      background: transparent;
     }
 
     .pip-domino {
@@ -1830,18 +1829,21 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      // No overlap — small gutters between tiles; cream cover fills the seams.
-      const tileW = 52;
-      const tileH = 98;
-      const stepX = 58;
-      const stepY = 106;
-      const cols = Math.ceil(w / stepX) + 3;
-      const rows = Math.ceil(h / stepY) + 3;
-      const originX = -stepX;
-      const originY = -stepY;
+      // Tight pack — borders kiss; any leftover seams show the next slide through.
+      const tileW = 56;
+      const tileH = 104;
+      const stepX = 56;
+      const stepY = 104;
+      const cols = Math.ceil(w / stepX) + 2;
+      const rows = Math.ceil(h / stepY) + 2;
+      const originX = -stepX * 0.5;
+      const originY = -stepY * 0.5;
       const cx = (cols - 1) / 2;
       const cy = (rows - 1) / 2;
       const tiles = [];
+
+      // Put the next slide underneath immediately so seams never read as white.
+      onCovered?.();
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -1875,17 +1877,7 @@
       ));
 
       await Promise.all(enterAnims.map(a => a.finished.catch(() => {})));
-      onCovered?.();
       await new Promise(r => setTimeout(r, 160));
-
-      // Fade the solid cover only after tiles are already falling, then reveal.
-      const coverFade = dominoFxEl.animate(
-        [
-          { backgroundColor: '#ebe4d8' },
-          { backgroundColor: 'rgba(235, 228, 216, 0)' },
-        ],
-        { duration: 520, delay: 280, fill: 'forwards', easing: 'ease' }
-      );
 
       const exitAnims = tiles.map(({ el }) => {
         const dx = (Math.random() - 0.5) * 280;
@@ -1905,10 +1897,7 @@
         );
       });
 
-      await Promise.all([
-        ...exitAnims.map(a => a.finished.catch(() => {})),
-        coverFade.finished.catch(() => {}),
-      ]);
+      await Promise.all(exitAnims.map(a => a.finished.catch(() => {})));
       clearDominoFx();
       onDone?.();
     }
