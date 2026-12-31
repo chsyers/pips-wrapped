@@ -1488,11 +1488,11 @@
 
     /* Pips board transition (slide 3 → 4) */
     #domino-fx.board-mode {
-      background: #f7f4ef;
+      background: #e8dcc8;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 12px;
     }
 
     .pips-board-stage {
@@ -1504,11 +1504,18 @@
       justify-content: center;
     }
 
+    .pips-board-frame {
+      background: #f3ead8;
+      border-radius: 22px;
+      padding: 14px 14px 16px;
+      box-shadow: 0 10px 30px rgba(60, 40, 20, 0.14);
+    }
+
     .pips-board {
-      --cols: 6;
-      --rows: 8;
-      --gap: 3px;
-      --cell: 48px;
+      --cols: 4;
+      --rows: 9;
+      --gap: 5px;
+      --cell: 54px;
       position: relative;
       display: grid;
       grid-template-columns: repeat(var(--cols), var(--cell));
@@ -1516,9 +1523,18 @@
       gap: var(--gap);
     }
 
+    .pips-board-outlines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
+    }
+
     .pips-cell {
-      border-radius: 10px;
-      border: 1.6px dashed var(--dash);
+      border-radius: 12px;
       background: var(--fill);
       opacity: 0;
       transform: scale(0.7);
@@ -1527,31 +1543,31 @@
 
     .pips-badge {
       position: absolute;
-      width: clamp(30px, 8.5vw, 38px);
-      height: clamp(30px, 8.5vw, 38px);
+      width: clamp(32px, 9vw, 40px);
+      height: clamp(32px, 9vw, 40px);
       margin: 0;
       z-index: 6;
       opacity: 0;
       /* Anchor on the zone's bottom-right cell corner. */
-      transform: translate(-28%, -28%) scale(0.4);
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+      transform: translate(-30%, -30%) scale(0.4);
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
     }
 
     .pips-badge-diamond {
       position: absolute;
       inset: 0;
       background: var(--badge);
-      border-radius: 7px;
+      border-radius: 8px;
       transform: rotate(45deg);
-      /* Concave bite on the corner that hugs the cell's rounded BR. */
+      /* Concave bite hugging the cell's rounded BR corner. */
       -webkit-mask-image: radial-gradient(
-        circle 38% at 0% 0%,
-        transparent 97%,
+        circle 40% at 0% 0%,
+        transparent 96%,
         #000 100%
       );
       mask-image: radial-gradient(
-        circle 38% at 0% 0%,
-        transparent 97%,
+        circle 40% at 0% 0%,
+        transparent 96%,
         #000 100%
       );
     }
@@ -1562,9 +1578,9 @@
       display: grid;
       place-items: center;
       color: #fff;
-      font-size: clamp(11px, 3.2vw, 14px);
+      font-size: clamp(12px, 3.4vw, 15px);
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
       line-height: 1;
       z-index: 1;
     }
@@ -1886,24 +1902,25 @@
       onDone?.();
     }
 
-    // Full-screen Hard-style board: colored regions + constraint diamonds only.
-    const PIPS_BOARD_COLS = 6;
-    const PIPS_BOARD_ROWS = 8;
+    // Hard board recreation (4×9) matching the reference puzzle layout.
+    const PIPS_BOARD_COLS = 4;
+    const PIPS_BOARD_ROWS = 9;
     const PIPS_BOARD_ZONES = [
-      { fill: '#d7c7ef', dash: '#7d5fb3', badge: '=', badgeColor: '#6b4aa8', cells: [[0,0],[0,1],[1,0]] },
-      { fill: '#f3b7d6', dash: '#c44f8c', badge: '>10', badgeColor: '#c23a7d', cells: [[0,2],[0,3],[0,4],[1,3]] },
-      { fill: '#9fd6e2', dash: '#2f8f9e', badge: '<5', badgeColor: '#1f8a9a', cells: [[0,5],[1,5],[2,5]] },
-      { fill: '#8fa3bc', dash: '#3f5570', badge: '16', badgeColor: '#35506c', cells: [[1,1],[2,0],[2,1],[3,0]] },
-      { fill: '#e8d6b0', dash: '#b89860', badge: '', badgeColor: '#a8844a', cells: [[1,2],[2,2],[2,3]] },
-      { fill: '#f0b57a', dash: '#c56a28', badge: '3', badgeColor: '#c45d1f', cells: [[1,4],[2,4],[3,4],[3,5]] },
-      { fill: '#c9c57a', dash: '#7d7a32', badge: '≠', badgeColor: '#6d6a28', cells: [[3,1],[3,2],[4,1]] },
-      { fill: '#d4a8c4', dash: '#9a4f7a', badge: '=', badgeColor: '#8a3a6a', cells: [[3,3],[4,2],[4,3],[4,4]] },
-      { fill: '#8fc9b0', dash: '#3f8a6a', badge: '<8', badgeColor: '#2f7a5a', cells: [[4,0],[5,0],[5,1],[6,0]] },
-      { fill: '#b8c4e8', dash: '#5a6aaa', badge: '12', badgeColor: '#4a5a9a', cells: [[4,5],[5,4],[5,5],[6,5]] },
-      { fill: '#e8c49a', dash: '#b07a40', badge: '≠', badgeColor: '#9a6a30', cells: [[5,2],[5,3],[6,2]] },
-      { fill: '#c9a8e0', dash: '#7a5098', badge: '>6', badgeColor: '#6a4088', cells: [[6,1],[6,3],[7,1],[7,2],[7,3]] },
-      { fill: '#f0a8a0', dash: '#c06058', badge: '5', badgeColor: '#b05048', cells: [[6,4],[7,4],[7,5]] },
-      { fill: '#a8d4c8', dash: '#4a9888', badge: '', badgeColor: '#3a8878', cells: [[7,0]] },
+      { fill: 'rgba(236, 150, 170, 0.55)', dash: '#d25578', badge: '5', badgeColor: '#9a3d68', cells: [[0,0],[0,1],[1,0],[1,1]] },
+      { fill: 'rgba(168, 184, 204, 0.55)', dash: '#5d738f', badge: '0', badgeColor: '#3e5470', cells: [[0,2],[0,3],[1,3]] },
+      { fill: 'rgba(186, 186, 120, 0.5)', dash: '#7a7a38', badge: '>1', badgeColor: '#5f7a2e', cells: [[1,2],[2,2],[3,2]] },
+      { fill: 'rgba(236, 176, 120, 0.55)', dash: '#d17a38', badge: '6', badgeColor: '#c45f1c', cells: [[2,0],[2,1],[3,0]] },
+      { fill: 'rgba(236, 150, 170, 0.45)', dash: '#d25578', badge: '2', badgeColor: '#c44d7a', cells: [[2,3],[3,3]] },
+      { fill: 'rgba(130, 196, 196, 0.5)', dash: '#2f8f8f', badge: '4', badgeColor: '#1f7a7a', cells: [[3,1],[4,1]] },
+      { fill: 'rgba(176, 150, 204, 0.5)', dash: '#7a5098', badge: '4', badgeColor: '#6b3f8a', cells: [[4,0],[5,0],[5,1]] },
+      { fill: 'rgba(236, 170, 186, 0.45)', dash: '#d25578', badge: '5', badgeColor: '#c44d7a', cells: [[4,2],[4,3],[5,2]] },
+      { fill: 'rgba(150, 186, 210, 0.5)', dash: '#3f6f8f', badge: '0', badgeColor: '#2f5f7f', cells: [[5,3],[6,2],[6,3]] },
+      { fill: 'rgba(170, 196, 150, 0.5)', dash: '#5a8a40', badge: '<4', badgeColor: '#4a7a30', cells: [[6,0],[6,1]] },
+      { fill: 'rgba(236, 176, 120, 0.55)', dash: '#d17a38', badge: '=', badgeColor: '#c45f1c', cells: [[7,0],[7,1]] },
+      { fill: 'rgba(170, 196, 150, 0.45)', dash: '#5a8a40', badge: '1', badgeColor: '#4a7a30', cells: [[7,2]] },
+      { fill: 'rgba(200, 170, 120, 0.5)', dash: '#a07840', badge: '3', badgeColor: '#8a6830', cells: [[7,3]] },
+      { fill: 'rgba(176, 150, 204, 0.45)', dash: '#7a5098', badge: '', badgeColor: '#6b3f8a', cells: [[8,0],[8,1]] },
+      { fill: 'rgba(236, 150, 170, 0.5)', dash: '#d25578', badge: '>4', badgeColor: '#c44d7a', cells: [[8,2],[8,3]] },
     ];
 
     function zoneBottomRightCell(cells) {
@@ -1922,6 +1939,55 @@
       };
     }
 
+    function zoneOutlinePath(cells, cell, gap) {
+      const set = new Set(cells.map(([r, c]) => `${r},${c}`));
+      const has = (r, c) => set.has(`${r},${c}`);
+      const unit = cell + gap;
+      const pad = gap / 2;
+      // Collect boundary unit edges on a fine grid around each cell rect.
+      const edges = [];
+      for (const [r, c] of cells) {
+        const x0 = c * unit - (has(r, c - 1) ? pad : 0);
+        const y0 = r * unit - (has(r - 1, c) ? pad : 0);
+        const x1 = c * unit + cell + (has(r, c + 1) ? pad : 0);
+        const y1 = r * unit + cell + (has(r + 1, c) ? pad : 0);
+        if (!has(r - 1, c)) edges.push([[x0, y0], [x1, y0]]);
+        if (!has(r + 1, c)) edges.push([[x1, y1], [x0, y1]]);
+        if (!has(r, c - 1)) edges.push([[x0, y1], [x0, y0]]);
+        if (!has(r, c + 1)) edges.push([[x1, y0], [x1, y1]]);
+      }
+      if (!edges.length) return '';
+
+      const key = (p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+      const unused = new Set(edges.map((_, i) => i));
+      const byStart = new Map();
+      edges.forEach((e, i) => {
+        const k = key(e[0]);
+        if (!byStart.has(k)) byStart.set(k, []);
+        byStart.get(k).push(i);
+      });
+
+      const parts = [];
+      while (unused.size) {
+        let idx = unused.values().next().value;
+        unused.delete(idx);
+        let [start, cur] = edges[idx];
+        const pts = [start, cur];
+        let guard = 0;
+        while (guard++ < 200) {
+          const opts = byStart.get(key(cur)) || [];
+          const next = opts.find(i => unused.has(i));
+          if (next == null) break;
+          unused.delete(next);
+          cur = edges[next][1];
+          pts.push(cur);
+          if (key(cur) === key(start)) break;
+        }
+        parts.push('M ' + pts.map(p => `${p[0]} ${p[1]}`).join(' L ') + ' Z');
+      }
+      return parts.join(' ');
+    }
+
     async function playBoardTransition(onCovered, onDone) {
       if (!dominoFxEl || prefersReducedMotion) {
         onCovered?.();
@@ -1935,15 +2001,18 @@
 
       const stage = document.createElement('div');
       stage.className = 'pips-board-stage';
+      const frame = document.createElement('div');
+      frame.className = 'pips-board-frame';
       const board = document.createElement('div');
       board.className = 'pips-board';
       board.style.setProperty('--cols', String(PIPS_BOARD_COLS));
       board.style.setProperty('--rows', String(PIPS_BOARD_ROWS));
 
-      const pad = 20;
-      const gap = 3;
-      const availW = Math.max(200, (storyEl.clientWidth || 390) - pad * 2);
-      const availH = Math.max(280, (storyEl.clientHeight || 700) - pad * 2);
+      const outerPad = 24;
+      const framePad = 14;
+      const gap = 5;
+      const availW = Math.max(180, (storyEl.clientWidth || 390) - outerPad * 2 - framePad * 2);
+      const availH = Math.max(320, (storyEl.clientHeight || 700) - outerPad * 2 - framePad * 2);
       const cell = Math.floor(Math.min(
         (availW - gap * (PIPS_BOARD_COLS - 1)) / PIPS_BOARD_COLS,
         (availH - gap * (PIPS_BOARD_ROWS - 1)) / PIPS_BOARD_ROWS,
@@ -1951,7 +2020,8 @@
       board.style.setProperty('--cell', `${cell}px`);
       board.style.setProperty('--gap', `${gap}px`);
 
-      stage.appendChild(board);
+      frame.appendChild(board);
+      stage.appendChild(frame);
       dominoFxEl.appendChild(stage);
 
       const cellNodes = [];
@@ -1962,11 +2032,34 @@
           el.style.gridRow = String(r + 1);
           el.style.gridColumn = String(c + 1);
           el.style.setProperty('--fill', zone.fill);
-          el.style.setProperty('--dash', zone.dash);
           board.appendChild(el);
           cellNodes.push(el);
         }
       }
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.classList.add('pips-board-outlines');
+      const boardW = PIPS_BOARD_COLS * cell + (PIPS_BOARD_COLS - 1) * gap;
+      const boardH = PIPS_BOARD_ROWS * cell + (PIPS_BOARD_ROWS - 1) * gap;
+      svg.setAttribute('viewBox', `0 0 ${boardW} ${boardH}`);
+      svg.setAttribute('width', String(boardW));
+      svg.setAttribute('height', String(boardH));
+      for (const zone of PIPS_BOARD_ZONES) {
+        const d = zoneOutlinePath(zone.cells, cell, gap);
+        if (!d) continue;
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', zone.dash);
+        path.setAttribute('stroke-width', '2.2');
+        path.setAttribute('stroke-dasharray', '5 4');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('stroke-linecap', 'round');
+        path.style.opacity = '0';
+        svg.appendChild(path);
+      }
+      board.appendChild(svg);
 
       const badges = [];
       for (const zone of PIPS_BOARD_ZONES) {
@@ -1993,20 +2086,31 @@
         ],
         {
           duration: 260,
-          delay: 30 + i * 16,
+          delay: 24 + i * 14,
           easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.05)',
+          fill: 'forwards',
+        }
+      ));
+      const outlineAnims = [...svg.querySelectorAll('path')].map((el, i) => el.animate(
+        [
+          { opacity: 0 },
+          { opacity: 1 },
+        ],
+        {
+          duration: 280,
+          delay: 120 + i * 30,
           fill: 'forwards',
         }
       ));
       const badgeAnims = badges.map((el, i) => el.animate(
         [
-          { opacity: 0, transform: 'translate(-28%, -28%) scale(0.3)' },
-          { opacity: 1, transform: 'translate(-28%, -28%) scale(1.08)', offset: 0.72 },
-          { opacity: 1, transform: 'translate(-28%, -28%) scale(1)' },
+          { opacity: 0, transform: 'translate(-30%, -30%) scale(0.3)' },
+          { opacity: 1, transform: 'translate(-30%, -30%) scale(1.08)', offset: 0.72 },
+          { opacity: 1, transform: 'translate(-30%, -30%) scale(1)' },
         ],
         {
           duration: 300,
-          delay: 180 + i * 40,
+          delay: 200 + i * 35,
           easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.15)',
           fill: 'forwards',
         }
@@ -2014,6 +2118,7 @@
 
       await Promise.all([
         ...cellAnims.map(a => a.finished.catch(() => {})),
+        ...outlineAnims.map(a => a.finished.catch(() => {})),
         ...badgeAnims.map(a => a.finished.catch(() => {})),
       ]);
 
