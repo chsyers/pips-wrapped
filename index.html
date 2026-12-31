@@ -1,0 +1,3247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pips Wrapped 2026</title>
+  <style>
+    :root {
+      --bg: #d1a9cd;
+      --card: #241926;
+      --text: #1f1722;
+      --muted: #5a465c;
+      --accent: #d1a9cd;
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, #dfc0dc 0%, #d1a9cd 55%, #c295be 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Home / Picker Screen */
+    #home {
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      animation: fadeUp 0.4s ease;
+    }
+
+    h1 {
+      font-size: clamp(24px, 6vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .pips-logo {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .player-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-card {
+      background: rgba(248, 232, 246, 0.48);
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      border-radius: 16px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      color: #1f1722;
+      text-decoration: none;
+      width: 100%;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(74, 41, 72, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .player-card:hover {
+      transform: translateX(4px);
+      background: rgba(252, 240, 250, 0.68);
+      border-color: var(--player-color, #1f1722);
+      box-shadow: 0 6px 18px rgba(74, 41, 72, 0.14);
+    }
+
+    .player-card img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: rgba(209, 169, 205, 0.35);
+      padding: 3px;
+      border: 2px solid var(--player-color, var(--accent));
+      flex-shrink: 0;
+    }
+
+    .player-card .name {
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .collective-home-btn {
+      appearance: none;
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(59, 35, 20, 0.92);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(74, 41, 72, 0.16);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .collective-home-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(75, 44, 26, 0.96);
+    }
+
+    /* Story / Wrapped Stage */
+    #story {
+      display: none;
+      width: 100%;
+      max-width: 430px;
+      height: min(760px, 92dvh);
+      border-radius: var(--radius);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(74, 41, 72, 0.35);
+      background: var(--card);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      user-select: none;
+    }
+
+    .story-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      transition: background 0.4s ease;
+    }
+
+    .progress-bar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      gap: 5px;
+      padding: 14px 14px 8px;
+    }
+
+    .progress-seg {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+
+    .progress-seg.done {
+      background: #fff;
+    }
+
+    .progress-seg.active {
+      background: #fff;
+    }
+
+    .story-header {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 16px 8px;
+    }
+
+    .story-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .story-user img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .close-btn {
+      background: rgba(0, 0, 0, 0.25);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .slide-container {
+      position: relative;
+      z-index: 2;
+      height: calc(100% - 118px);
+      padding: 16px 24px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+      animation: fadeUp 0.28s ease;
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 10px;
+    }
+
+    .big-num {
+      font-size: clamp(44px, 12vw, 62px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+
+    .lead {
+      font-size: 17px;
+      line-height: 1.45;
+      opacity: 0.92;
+    }
+
+    .muted {
+      font-size: 13px;
+      opacity: 0.72;
+      line-height: 1.45;
+    }
+
+    .hero-avatar {
+      width: 116px;
+      height: 116px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px;
+      margin-bottom: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .stat-box .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.75;
+      margin-bottom: 4px;
+    }
+
+    .stat-box .val {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .stat-box .sub {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-top: 3px;
+    }
+
+    .cookie-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .cookie-pill {
+      background: rgba(0, 0, 0, 0.24);
+      border-radius: 16px;
+      padding: 14px 8px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .cookie-pill .dot {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .cookie-pill .num {
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .cookie-pill .lbl {
+      font-size: 11px;
+      opacity: 0.75;
+      text-transform: uppercase;
+    }
+
+    .caveat {
+      margin-top: 16px;
+      font-size: 12px;
+      opacity: 0.75;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 10px 12px;
+      border-radius: 12px;
+      line-height: 1.4;
+    }
+
+    /* Cookie Jar interactive */
+    .cookie-jar-slide {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      position: relative;
+    }
+
+    .cookie-timeline {
+      width: 100%;
+      margin-top: 0;
+      /* Keep playhead + marks inside overflow:hidden parents at 0%/100% */
+      padding: 0 8px;
+      box-sizing: border-box;
+    }
+
+    .tl-track {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      overflow: visible;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .tl-track:active,
+    .tl-track.is-scrubbing {
+      cursor: grabbing;
+    }
+
+    .tl-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .tl-progress {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 220, 160, 0.55), #fff);
+    }
+
+    .tl-playhead {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 10px;
+      height: 10px;
+      margin-left: -5px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.35);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .tl-playhead::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+
+    .tl-mark {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      font-size: 14px;
+      line-height: 18px;
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.2, 1);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+      z-index: 2;
+    }
+
+    .tl-mark.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tl-mark.spent {
+      opacity: 0.35;
+      transform: scale(0.75);
+    }
+
+    .tl-mark.selected {
+      opacity: 1 !important;
+      transform: scale(1.45) !important;
+      filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 2px #ffd27a);
+      z-index: 6;
+    }
+
+    .tl-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-top: 0;
+    }
+
+    .cookie-date-callout {
+      min-height: 18px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      transform: translateY(4px);
+    }
+
+    .cookie-date-callout.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .jar-wrap {
+      position: relative;
+      width: 118px;
+      height: 158px;
+      margin-top: 0;
+      flex-shrink: 0;
+    }
+
+    .jar {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .jar-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      overflow: visible;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.32));
+    }
+
+    .jar-fill {
+      position: absolute;
+      left: 20%;
+      right: 20%;
+      top: 30%;
+      bottom: 20%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: flex-end;
+      gap: 0;
+      padding-bottom: 2px;
+      font-size: 16px;
+      line-height: 0.95;
+      overflow: hidden;
+      z-index: 3;
+      transition: transform 0.2s ease;
+    }
+
+    .jar-fill.pulse {
+      animation: jarPulse 0.45s ease;
+    }
+
+    .jar-cookie {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      color: inherit;
+      font: inherit;
+      position: relative;
+      cursor: pointer;
+      line-height: 1;
+      border-radius: 4px;
+      transition: transform 0.12s ease;
+    }
+
+    .jar-cookie:hover,
+    .jar-cookie.active {
+      transform: scale(1.18);
+      z-index: 4;
+    }
+
+    .jar-cookie-tip {
+      min-height: 0;
+      margin-top: 0;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease, padding 0.15s ease, background 0.15s ease;
+      pointer-events: none;
+    }
+
+    .jar-cookie-tip.show {
+      opacity: 1;
+      transform: translateY(0);
+      padding: 5px 10px;
+      background: rgba(0, 0, 0, 0.45);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    @keyframes jarPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .fly-cookie {
+      position: absolute;
+      font-size: 24px;
+      pointer-events: none;
+      z-index: 8;
+      margin-left: -12px;
+      margin-top: -12px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+      animation: cookieFly var(--dur, 0.75s) cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
+    }
+
+    @keyframes cookieFly {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0.2;
+        transform: translate(var(--dx), var(--dy)) scale(0.75) rotate(28deg);
+      }
+    }
+
+    .cookie-totals {
+      width: 100%;
+      margin-top: 2px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .cookie-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      padding: 3px 0;
+      opacity: 0.45;
+      transition: opacity 0.2s ease;
+    }
+
+    .cookie-total-row.on {
+      opacity: 1;
+    }
+
+    .cookie-total-row .n {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cookie-total-row.grand {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 16px;
+      font-weight: 800;
+      opacity: 1;
+    }
+
+    .cookie-total-row.grand .n {
+      font-size: 22px;
+    }
+
+    .cookie-finale {
+      font-size: 11px;
+      opacity: 0.72;
+      text-align: center;
+      line-height: 1.35;
+      min-height: 0;
+    }
+
+    /* Triple Cookie Days */
+    .triple-slide {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .triple-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .triple-cookies {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .triple-cookie {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      font-size: clamp(52px, 14vw, 78px);
+      line-height: 1;
+      margin-left: -0.5em;
+      margin-top: -0.5em;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4));
+      opacity: 0;
+      transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(0.15) rotate(var(--or, 0deg));
+      will-change: transform, opacity;
+    }
+
+    .triple-cookie.pop {
+      animation: triplePop 0.45s cubic-bezier(0.2, 1.15, 0.3, 1) forwards;
+    }
+
+    .triple-cookie.explode {
+      animation: tripleExplode 1.45s cubic-bezier(0.15, 0.75, 0.2, 1) forwards;
+    }
+
+    @keyframes triplePop {
+      0% {
+        opacity: 0;
+        transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(0.15) rotate(var(--or, 0deg));
+      }
+      70% {
+        opacity: 1;
+        transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(1.12) rotate(var(--or, 0deg));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(1) rotate(var(--or, 0deg));
+      }
+    }
+
+    @keyframes tripleExplode {
+      0% {
+        opacity: 1;
+        transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(1) rotate(var(--or, 0deg));
+      }
+      45% {
+        opacity: 1;
+        transform: translate(
+            calc(var(--ox, 0px) + var(--ex) * 0.72),
+            calc(var(--oy, 0px) + var(--ey) * 0.72)
+          )
+          scale(1.35)
+          rotate(calc(var(--or, 0deg) + var(--er)));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(
+            calc(var(--ox, 0px) + var(--ex)),
+            calc(var(--oy, 0px) + var(--ey))
+          )
+          scale(0.25)
+          rotate(calc(var(--or, 0deg) + var(--er) * 1.8));
+      }
+    }
+
+    .triple-confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .triple-slide > .kicker,
+    .triple-headline,
+    .triple-sub,
+    .triple-list {
+      position: relative;
+      z-index: 5;
+    }
+
+    .triple-headline {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      min-height: 56px;
+      margin-top: 12px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .triple-headline.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .triple-sub {
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s ease 0.05s, transform 0.35s ease 0.05s;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .triple-sub.show {
+      opacity: 0.9;
+      transform: translateY(0);
+    }
+
+    .triple-list {
+      width: 100%;
+      margin-top: 16px;
+      margin-bottom: 4px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 8px 12px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      max-height: 260px;
+      overflow-y: auto;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .triple-list.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .triple-day {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .triple-day:last-child {
+      border-bottom: none;
+    }
+
+    .triple-day.show {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .triple-day .when {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .triple-day .meta {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Collective Cookie Jar */
+    #collective {
+      display: none;
+      width: 100%;
+      max-width: 430px;
+      height: min(760px, 92dvh);
+      border-radius: var(--radius);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(74, 41, 72, 0.35);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(155deg, #3b2314 0%, #1a1024 100%);
+      user-select: none;
+    }
+
+    .collective-inner {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 14px 18px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .collective-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .collective-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .collective-panel {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .collective-panel.is-hidden {
+      display: none !important;
+    }
+
+    .collective-nav {
+      flex-shrink: 0;
+      padding: 6px 0 4px;
+      margin: 0;
+    }
+
+    .contrib-trackers {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .contrib-track-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 3px 0;
+      opacity: 0.4;
+      transition: opacity 0.2s ease;
+    }
+
+    .contrib-track-row.on {
+      opacity: 1;
+    }
+
+    .contrib-track-row .n {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .contrib-track-row.grand {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 800;
+      opacity: 1;
+    }
+
+    .contrib-date-callout {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      min-height: 22px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .contrib-date-callout.show {
+      opacity: 1;
+    }
+
+    .contrib-summary {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-top: 2px;
+    }
+
+    .contrib-summary-head,
+    .contrib-summary-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) 40px 40px 44px 48px;
+      gap: 4px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .contrib-summary-head {
+      opacity: 0.7;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      font-size: 10px;
+      padding: 0 0 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 4px;
+    }
+
+    .contrib-summary-head .col-tip {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .contrib-summary-head .col-tip .mult {
+      opacity: 0.65;
+      font-size: 8px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-left: 1px;
+    }
+
+    .contrib-summary-head .col-total {
+      text-align: right;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .contrib-summary-row .bits {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .contrib-summary-row {
+      padding: 5px 0;
+      opacity: 0.4;
+      transition: opacity 0.2s ease, background 0.2s ease;
+      border-radius: 8px;
+    }
+
+    .contrib-summary-row.on {
+      opacity: 1;
+    }
+
+    .contrib-summary-row.pulse-row {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .contrib-summary-row .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px;
+      border: 1.5px solid var(--player-color, rgba(255, 255, 255, 0.35));
+    }
+
+    .contrib-summary-row .who {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .contrib-summary-row .bits {
+      font-weight: 800;
+    }
+
+    .contrib-summary-row .bits.total {
+      color: #ffe6a8;
+    }
+
+    .collective-jar-wrap {
+      position: relative;
+      width: 196px;
+      height: 236px;
+      margin: 4px auto 0;
+      flex-shrink: 0;
+    }
+
+    .collective-jar-wrap .jar,
+    .collective-jar-wrap .jar-art {
+      width: 100%;
+      height: 100%;
+    }
+
+    .collective-jar-wrap .jar-fill {
+      font-size: 14px;
+      left: 50%;
+      right: auto;
+      width: 90px; /* ~6 cookies per row */
+      margin-left: -45px;
+      top: 26%;
+      bottom: 14%;
+    }
+
+    .collective-breakdown {
+      width: 100%;
+      margin-top: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .collective-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 5px 4px;
+      font-size: 13px;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, background 0.2s ease;
+      border-radius: 8px;
+    }
+
+    .collective-row.on {
+      opacity: 1;
+    }
+
+    .collective-row.pulse-row {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .collective-row .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px;
+      border: 1.5px solid var(--player-color, rgba(255, 255, 255, 0.35));
+    }
+
+    .collective-row .who {
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .collective-row .bits {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      opacity: 0.95;
+    }
+
+    .collective-count {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.85;
+      min-height: 18px;
+    }
+
+    .collective-date-callout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 28px;
+      font-size: 14px;
+      font-weight: 800;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .collective-date-callout.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .collective-date-callout img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px;
+      border: 1.5px solid var(--player-color, rgba(255, 255, 255, 0.35));
+    }
+
+    /* Weekday Bar Chart */
+    .chart-block {
+      margin-top: 14px;
+    }
+
+    .chart-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 6px;
+    }
+
+    .bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      height: 140px;
+      padding: 12px 10px 6px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 16px;
+    }
+
+    .bars.month-bars {
+      gap: 4px;
+      height: 120px;
+      margin-top: 0;
+    }
+
+    .bars.month-bars .bar-val {
+      font-size: 9px;
+    }
+
+    .bars.month-bars .bar-day {
+      font-size: 9px;
+    }
+
+    .bars.month-bars .bar-fill {
+      max-width: 18px;
+      border-radius: 6px 6px 3px 3px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+
+    .bar-val {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 30px;
+      border-radius: 8px 8px 4px 4px;
+      background: rgba(255, 255, 255, 0.45);
+      transition: height 0.35s ease;
+    }
+
+    .bar-fill.best {
+      background: #fff;
+    }
+
+    .bar-day {
+      font-size: 11px;
+      opacity: 0.8;
+      font-weight: 600;
+    }
+
+    .badge-emoji {
+      font-size: 72px;
+      margin-bottom: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .summary-item {
+      background: rgba(0, 0, 0, 0.24);
+      border-radius: 14px;
+      padding: 9px 11px;
+    }
+
+    .summary-item .k {
+      font-size: 10px;
+      opacity: 0.72;
+      text-transform: uppercase;
+    }
+
+    .summary-item .k .keep-case {
+      text-transform: none;
+    }
+
+    .summary-item .v {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .summary-item .v .date-suffix {
+      font-size: 9px;
+      font-weight: 600;
+      opacity: 0.6;
+      margin-left: 4px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #fff;
+      color: #1a1226;
+    }
+
+    .btn-ghost {
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .nav-footer {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px 16px;
+    }
+
+    .nav-btn {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .slide-counter {
+      font-size: 12px;
+      opacity: 0.7;
+      font-weight: 600;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main id="home">
+    <h1>
+      <img class="pips-logo" src="pips-logo.png" alt="Pips" />
+      <span>2026 Pips Wrapped</span>
+      <img class="pips-logo" src="pips-logo.png" alt="" aria-hidden="true" />
+    </h1>
+    <div class="player-grid" id="player-grid"></div>
+    <button type="button" class="collective-home-btn" id="collective-home-btn">🍪 Collective Cookie Jar</button>
+  </main>
+
+  <section id="collective" aria-live="polite">
+    <div class="collective-inner" id="collective-root">
+      <div class="collective-header">
+        <div class="collective-title" id="collective-title">Collective Cookie Jar</div>
+        <button class="close-btn" id="collective-close-btn" title="Back">×</button>
+      </div>
+
+      <div class="collective-panel" id="collective-panel-jar">
+        <div class="cookie-timeline">
+          <div class="tl-track" id="collective-tl-track">
+            <div class="tl-line"><div class="tl-progress" id="collective-tl-progress"></div></div>
+            <div class="tl-playhead" id="collective-tl-playhead"></div>
+          </div>
+          <div class="tl-labels"><span>January</span><span>December</span></div>
+        </div>
+
+        <div class="collective-date-callout" id="collective-date-callout" aria-live="polite"></div>
+        <div class="collective-count" id="collective-count">0/100</div>
+
+        <div class="jar-wrap collective-jar-wrap" id="collective-jar-wrap">
+          <div class="jar">
+            <div class="jar-fill" id="collective-jar-fill"></div>
+            <svg class="jar-art" viewBox="0 0 100 140" aria-hidden="true">
+              <defs>
+                <linearGradient id="glassBodyCollective" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#b9e9f2" stop-opacity="0.55"/>
+                  <stop offset="45%" stop-color="#7ecadf" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#5bb8d0" stop-opacity="0.4"/>
+                </linearGradient>
+                <linearGradient id="glassLidCollective" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#d7f4fa" stop-opacity="0.75"/>
+                  <stop offset="100%" stop-color="#6fc0d6" stop-opacity="0.45"/>
+                </linearGradient>
+              </defs>
+              <path d="M22 40 C20 44 18 52 18 70 L18 108 C18 120 28 128 50 128 C72 128 82 120 82 108 L82 70 C82 52 80 44 78 40 C74 36 26 36 22 40 Z"
+                    fill="url(#glassBodyCollective)" stroke="#6aa8b8" stroke-width="2.4" stroke-linejoin="round"/>
+              <ellipse cx="50" cy="38" rx="30" ry="5.5" fill="#c8eef6" fill-opacity="0.55" stroke="#6aa8b8" stroke-width="2.2"/>
+              <ellipse cx="50" cy="32" rx="28" ry="5" fill="url(#glassLidCollective)" stroke="#6aa8b8" stroke-width="2.2"/>
+              <path d="M34 32 L42 18 Q50 14 58 18 L66 32 Z" fill="url(#glassLidCollective)" stroke="#6aa8b8" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="50" cy="12" r="8" fill="url(#glassLidCollective)" stroke="#6aa8b8" stroke-width="2.2"/>
+              <circle cx="47" cy="9.5" r="2.2" fill="#fff" fill-opacity="0.7"/>
+              <path d="M28 52 C26 68 26 92 29 112" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+              <path d="M34 56 C33 72 33 90 35 108" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.35"/>
+              <path d="M72 54 C73 72 73 94 71 110" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.28"/>
+            </svg>
+          </div>
+        </div>
+        <div class="jar-cookie-tip" id="collective-jar-tip" aria-live="polite"></div>
+        <div class="collective-breakdown" id="collective-breakdown"></div>
+      </div>
+
+      <div class="collective-panel is-hidden" id="collective-panel-contrib">
+        <div class="cookie-timeline">
+          <div class="tl-track" id="contrib-tl-track">
+            <div class="tl-line"><div class="tl-progress" id="contrib-tl-progress"></div></div>
+            <div class="tl-playhead" id="contrib-tl-playhead"></div>
+          </div>
+          <div class="tl-labels"><span>January</span><span>December</span></div>
+        </div>
+        <div class="contrib-date-callout" id="contrib-date-callout" aria-live="polite"></div>
+
+        <div class="contrib-trackers" id="contrib-trackers">
+          <div class="contrib-track-row" id="contrib-row-hard"><span>🔴🍪 Hard</span><span class="n" id="contrib-tot-hard">0</span></div>
+          <div class="contrib-track-row" id="contrib-row-medium"><span>🟡🍪 Medium</span><span class="n" id="contrib-tot-medium">0</span></div>
+          <div class="contrib-track-row" id="contrib-row-easy"><span>🟢🍪 Easy</span><span class="n" id="contrib-tot-easy">0</span></div>
+          <div class="contrib-track-row grand"><span>Cookie Contributions</span><span class="n" id="contrib-tot-grand">0</span></div>
+        </div>
+
+        <div class="chart-label" style="margin-top:4px;">By player</div>
+        <div class="contrib-summary" id="contrib-summary"></div>
+        <div class="cookie-finale" id="contrib-finale"></div>
+      </div>
+
+      <div class="nav-footer collective-nav">
+        <button class="nav-btn" id="collective-prev-btn" type="button">← Back</button>
+        <span class="slide-counter" id="collective-counter">1 / 2</span>
+        <button class="nav-btn" id="collective-next-btn" type="button">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="story" aria-live="polite">
+    <div class="story-bg" id="story-bg"></div>
+    <div class="progress-bar" id="progress-bar"></div>
+    <div class="story-header">
+      <div class="story-user">
+        <img id="header-avatar" alt="" />
+        <span id="header-name"></span>
+      </div>
+      <button class="close-btn" id="close-btn" title="All players">×</button>
+    </div>
+    <div class="slide-container" id="slide-container"></div>
+    <div class="nav-footer">
+      <button class="nav-btn" id="prev-btn">← Back</button>
+      <span class="slide-counter" id="slide-counter"></span>
+      <button class="nav-btn" id="next-btn">Next →</button>
+    </div>
+  </section>
+
+  <script src="data.js"></script>
+  <script>
+    const DATA = window.PIPS_WRAPPED_2026;
+    const homeEl = document.getElementById('home');
+    const storyEl = document.getElementById('story');
+    const collectiveEl = document.getElementById('collective');
+    const gridEl = document.getElementById('player-grid');
+    const bgEl = document.getElementById('story-bg');
+    const progressEl = document.getElementById('progress-bar');
+    const slideEl = document.getElementById('slide-container');
+    const headerAvatar = document.getElementById('header-avatar');
+    const headerName = document.getElementById('header-name');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const counterEl = document.getElementById('slide-counter');
+    const closeBtn = document.getElementById('close-btn');
+    const collectiveHomeBtn = document.getElementById('collective-home-btn');
+    const collectiveCloseBtn = document.getElementById('collective-close-btn');
+
+    let currentPlayer = null;
+    let currentSlide = 0;
+    let countUpRaf = null;
+    let cookieJarRaf = null;
+    let collectiveRaf = null;
+    let collectiveSlide = 0;
+    let contribRaf = null;
+    let tripleRaf = null;
+    let tripleTimers = [];
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace('#', '');
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function wrappedTrackEndMs() {
+      const ends = DATA.players
+        .map(p => Date.parse(p.cookies?.track_end || ''))
+        .filter(n => !Number.isNaN(n));
+      if (ends.length) return Math.max(...ends);
+      return Date.parse('2026-12-31');
+    }
+
+    function fmtHoursMins(totalSec) {
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      return `${hours}h ${mins}m`;
+    }
+
+    function animateCountUp(el, targetSec, durationMs = 1400) {
+      if (countUpRaf) cancelAnimationFrame(countUpRaf);
+      const start = performance.now();
+      el.textContent = '0h 0m';
+
+      function frame(now) {
+        const t = Math.min(1, (now - start) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 5);
+        el.textContent = fmtHoursMins(Math.round(targetSec * eased));
+        if (t < 1) {
+          countUpRaf = requestAnimationFrame(frame);
+        } else {
+          countUpRaf = null;
+          el.textContent = fmtHoursMins(targetSec);
+        }
+      }
+
+      countUpRaf = requestAnimationFrame(frame);
+    }
+
+    function fmtScore(n) {
+      return (Math.round(n * 100) / 100).toString();
+    }
+
+    function animateNumber(el, target, durationMs = 700) {
+      const start = performance.now();
+      const from = Number(el.textContent) || 0;
+      const intTarget = Number.isInteger(target);
+      function frame(now) {
+        const t = Math.min(1, (now - start) / durationMs);
+        const eased = 1 - Math.pow(1 - t, 4);
+        const val = from + (target - from) * eased;
+        el.textContent = intTarget ? String(Math.round(val)) : fmtScore(val);
+        if (t < 1) requestAnimationFrame(frame);
+        else el.textContent = intTarget ? String(target) : fmtScore(target);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function initCookieJar() {
+      const root = document.getElementById('cookie-jar-root');
+      if (!root) return;
+
+      const hard = Number(root.dataset.hard) || 0;
+      const medium = Number(root.dataset.medium) || 0;
+      const easy = Number(root.dataset.easy) || 0;
+      const total = Number(root.dataset.total) || hard + medium * 0.5 + easy * 0.25;
+      let hardCookies = [];
+      let mediumDates = [];
+      let easyDates = [];
+      try {
+        hardCookies = JSON.parse(root.dataset.hardCookies || '[]');
+      } catch (_) {
+        hardCookies = [];
+      }
+      try {
+        mediumDates = JSON.parse(root.dataset.mediumDates || '[]');
+      } catch (_) {
+        mediumDates = [];
+      }
+      try {
+        easyDates = JSON.parse(root.dataset.easyDates || '[]');
+      } catch (_) {
+        easyDates = [];
+      }
+      // Back-compat if only dates were present
+      hardCookies = hardCookies.map(c => (
+        typeof c === 'string' ? { date: c, time: '' } : c
+      ));
+      const trackStart = Date.parse(root.dataset.trackStart || '2026-01-01');
+      const trackEnd = Date.parse(root.dataset.trackEnd || '2026-12-31');
+      const trackSpan = Math.max(trackEnd - trackStart, 1);
+
+      const tlTrack = document.getElementById('tl-track');
+      const jarWrap = document.getElementById('jar-wrap');
+      const jarFill = document.getElementById('jar-fill');
+      const callout = document.getElementById('cookie-date-callout');
+      const jarTip = document.getElementById('jar-cookie-tip');
+      const finale = document.getElementById('cookie-finale');
+      const totHard = document.getElementById('tot-hard');
+      const totMedium = document.getElementById('tot-medium');
+      const totEasy = document.getElementById('tot-easy');
+      const totGrand = document.getElementById('tot-grand');
+      const rowHard = document.getElementById('row-hard');
+      const rowMedium = document.getElementById('row-medium');
+      const rowEasy = document.getElementById('row-easy');
+
+      totHard.textContent = '0';
+      totMedium.textContent = '0';
+      totEasy.textContent = '0';
+      totGrand.textContent = '0';
+
+      const tlProgress = document.getElementById('tl-progress');
+      const tlPlayhead = document.getElementById('tl-playhead');
+      let activeJarCookie = null;
+      let activeTlMark = null;
+      const marksByKey = new Map();
+
+      function cookieKey(cookie) {
+        return `${cookie.date || ''}__${cookie.time || ''}`;
+      }
+
+      function fmtCookieDateFromMs(ms) {
+        const d = new Date(ms);
+        return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      }
+
+      function fmtCookieDateIso(iso) {
+        return fmtCookieDateFromMs(Date.parse(iso));
+      }
+
+      function pctForMs(ms) {
+        const raw = ((ms - trackStart) / trackSpan) * 100;
+        return Math.min(100, Math.max(0, raw));
+      }
+
+      function setTimelineProgress(pct) {
+        tlProgress.style.width = `${pct}%`;
+        tlPlayhead.style.left = `${pct}%`;
+      }
+
+      function clearTimelineHighlight() {
+        if (activeTlMark) activeTlMark.classList.remove('selected');
+        activeTlMark = null;
+      }
+
+      function hideJarTip() {
+        if (activeJarCookie) activeJarCookie.classList.remove('active');
+        activeJarCookie = null;
+        clearTimelineHighlight();
+        jarTip.classList.remove('show');
+        jarTip.textContent = '';
+      }
+
+      function showJarTip(cookieEl) {
+        const date = cookieEl.dataset.date;
+        const time = cookieEl.dataset.time;
+        const key = cookieEl.dataset.key;
+        if (!date) return;
+        if (activeJarCookie === cookieEl) {
+          hideJarTip();
+          return;
+        }
+        if (activeJarCookie) activeJarCookie.classList.remove('active');
+        clearTimelineHighlight();
+        activeJarCookie = cookieEl;
+        cookieEl.classList.add('active');
+        jarTip.textContent = time ? `${fmtCookieDateIso(date)} · ${time}` : fmtCookieDateIso(date);
+        jarTip.classList.add('show');
+
+        const mark = marksByKey.get(key);
+        if (mark) {
+          activeTlMark = mark;
+          mark.classList.add('selected');
+        }
+      }
+
+      jarFill.addEventListener('click', (e) => {
+        const cookieEl = e.target.closest('.jar-cookie');
+        if (!cookieEl || !jarFill.contains(cookieEl)) return;
+        e.stopPropagation();
+        showJarTip(cookieEl);
+      });
+
+      root.addEventListener('click', (e) => {
+        if (!e.target.closest('.jar-cookie')) hideJarTip();
+      });
+
+      const cookieTimes = hardCookies.map(c => Date.parse(c.date));
+      const mediumTimes = mediumDates.map(d => Date.parse(d)).sort((a, b) => a - b);
+      const easyTimes = easyDates.map(d => Date.parse(d)).sort((a, b) => a - b);
+      const durationMs = 4200;
+      let nextCookie = 0;
+      let nextMedium = 0;
+      let nextEasy = 0;
+      let landedHard = 0;
+      let landedMedium = 0;
+      let landedEasy = 0;
+      let cursorMs = trackStart;
+      let scrubbing = false;
+      let playing = true;
+      let playOriginPerf = 0;
+      let playOriginMs = trackStart;
+      let playDur = durationMs;
+      const flyTimeouts = [];
+      const pendingLand = new Set();
+
+      function updateGrand() {
+        totGrand.textContent = fmtScore(landedHard + landedMedium * 0.5 + landedEasy * 0.25);
+      }
+
+      function paintSoftRows() {
+        totMedium.textContent = String(landedMedium);
+        totEasy.textContent = String(landedEasy);
+        rowMedium.classList.toggle('on', landedMedium > 0);
+        rowEasy.classList.toggle('on', landedEasy > 0);
+      }
+
+      function paintHardRow() {
+        totHard.textContent = String(landedHard);
+        rowHard.classList.toggle('on', landedHard > 0);
+      }
+
+      function clearFlyEffects() {
+        while (flyTimeouts.length) {
+          clearTimeout(flyTimeouts.pop());
+        }
+        pendingLand.clear();
+        [...root.querySelectorAll('.fly-cookie')].forEach(el => el.remove());
+      }
+
+      function dropIntoJar(cookie, key, { pulse = true } = {}) {
+        if (jarFill.querySelector(`.jar-cookie[data-key="${CSS.escape(key)}"]`)) return;
+        const crumbs = [...jarFill.querySelectorAll('.jar-cookie')];
+        if (crumbs.length >= 18) jarFill.removeChild(crumbs[0]);
+        const span = document.createElement('button');
+        span.type = 'button';
+        span.className = 'jar-cookie';
+        span.textContent = '🍪';
+        span.dataset.date = cookie.date || '';
+        span.dataset.time = cookie.time || '';
+        span.dataset.key = key;
+        span.setAttribute('aria-label', cookie.time
+          ? `Hard cookie on ${fmtCookieDateIso(cookie.date)} in ${cookie.time}`
+          : `Hard cookie on ${fmtCookieDateIso(cookie.date)}`);
+        jarFill.appendChild(span);
+        if (pulse) {
+          jarFill.classList.remove('pulse');
+          void jarFill.offsetWidth;
+          jarFill.classList.add('pulse');
+        }
+      }
+
+      function placeMark(cookie, pct) {
+        const key = cookieKey(cookie);
+        if (marksByKey.has(key)) return marksByKey.get(key);
+        const mark = document.createElement('div');
+        mark.className = 'tl-mark show spent';
+        mark.textContent = '🍪';
+        mark.dataset.key = key;
+        mark.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+        tlTrack.appendChild(mark);
+        marksByKey.set(key, mark);
+        return mark;
+      }
+
+      function flyFromMark(mark, cookie, key) {
+        const rootRect = root.getBoundingClientRect();
+        const markRect = mark.getBoundingClientRect();
+        const jarRect = jarWrap.getBoundingClientRect();
+        const startX = markRect.left + markRect.width / 2 - rootRect.left;
+        const startY = markRect.top + markRect.height / 2 - rootRect.top;
+        const endX = jarRect.left + jarRect.width / 2 - rootRect.left;
+        const endY = jarRect.top + jarRect.height * 0.55 - rootRect.top;
+
+        const crumb = document.createElement('div');
+        crumb.className = 'fly-cookie';
+        crumb.textContent = '🍪';
+        crumb.style.left = `${startX}px`;
+        crumb.style.top = `${startY}px`;
+        crumb.style.setProperty('--dx', `${endX - startX}px`);
+        crumb.style.setProperty('--dy', `${endY - startY}px`);
+        crumb.style.setProperty('--dur', '0.34s');
+        root.appendChild(crumb);
+        pendingLand.add(key);
+
+        const tid = setTimeout(() => {
+          crumb.remove();
+          if (!pendingLand.has(key)) return;
+          pendingLand.delete(key);
+          dropIntoJar(cookie, key);
+          landedHard += 1;
+          paintHardRow();
+          updateGrand();
+        }, 340);
+        flyTimeouts.push(tid);
+      }
+
+      function spawnCookieAnimated(cookie, pct) {
+        const key = cookieKey(cookie);
+        if (marksByKey.has(key)) return;
+        const mark = document.createElement('div');
+        mark.className = 'tl-mark show';
+        mark.textContent = '🍪';
+        mark.dataset.key = key;
+        mark.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+        tlTrack.appendChild(mark);
+        marksByKey.set(key, mark);
+        requestAnimationFrame(() => {
+          if (!marksByKey.has(key)) return;
+          mark.classList.add('spent');
+          flyFromMark(mark, cookie, key);
+        });
+      }
+
+      function countSoftUntil(ms) {
+        let m = 0;
+        let e = 0;
+        for (const t of mediumTimes) {
+          if (t > ms) break;
+          m += 1;
+        }
+        for (const t of easyTimes) {
+          if (t > ms) break;
+          e += 1;
+        }
+        return { m, e };
+      }
+
+      function seekTo(ms) {
+        ms = Math.min(trackEnd, Math.max(trackStart, ms));
+        cursorMs = ms;
+        clearFlyEffects();
+        hideJarTip();
+        [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+        marksByKey.clear();
+        jarFill.innerHTML = '';
+
+        landedHard = 0;
+        nextCookie = 0;
+        for (let i = 0; i < hardCookies.length; i++) {
+          if (cookieTimes[i] > ms) break;
+          const cookie = hardCookies[i];
+          const pct = pctForMs(cookieTimes[i]);
+          placeMark(cookie, pct);
+          dropIntoJar(cookie, cookieKey(cookie), { pulse: false });
+          landedHard += 1;
+          nextCookie = i + 1;
+        }
+
+        const soft = countSoftUntil(ms);
+        landedMedium = soft.m;
+        landedEasy = soft.e;
+        nextMedium = soft.m;
+        nextEasy = soft.e;
+
+        setTimelineProgress(pctForMs(ms));
+        paintHardRow();
+        paintSoftRows();
+        updateGrand();
+        callout.textContent = fmtCookieDateFromMs(ms);
+        callout.classList.add('show');
+        finale.textContent = ms >= trackEnd - 1 ? (DATA.cookie_caveat || '') : '';
+        if (ms >= trackEnd - 1) totGrand.textContent = fmtScore(total);
+      }
+
+      function msFromClientX(clientX) {
+        const rect = tlTrack.getBoundingClientRect();
+        if (rect.width <= 0) return trackStart;
+        const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        return trackStart + trackSpan * pct;
+      }
+
+      function stopPlayback() {
+        playing = false;
+        if (cookieJarRaf) {
+          cancelAnimationFrame(cookieJarRaf);
+          cookieJarRaf = null;
+        }
+      }
+
+      function tickSoftForward(ms) {
+        let changed = false;
+        while (nextMedium < mediumTimes.length && mediumTimes[nextMedium] <= ms) {
+          landedMedium += 1;
+          nextMedium += 1;
+          changed = true;
+        }
+        while (nextEasy < easyTimes.length && easyTimes[nextEasy] <= ms) {
+          landedEasy += 1;
+          nextEasy += 1;
+          changed = true;
+        }
+        if (changed) {
+          paintSoftRows();
+          updateGrand();
+        }
+      }
+
+      function frame(now) {
+        if (!playing) {
+          cookieJarRaf = null;
+          return;
+        }
+        const t = Math.min(1, (now - playOriginPerf) / playDur);
+        const ms = playOriginMs + (trackEnd - playOriginMs) * t;
+        cursorMs = ms;
+        setTimelineProgress(pctForMs(ms));
+        tickSoftForward(ms);
+        callout.textContent = fmtCookieDateFromMs(ms);
+        callout.classList.add('show');
+
+        while (nextCookie < cookieTimes.length && cookieTimes[nextCookie] <= ms) {
+          const cookie = hardCookies[nextCookie];
+          spawnCookieAnimated(cookie, pctForMs(cookieTimes[nextCookie]));
+          nextCookie += 1;
+        }
+
+        if (t < 1) {
+          cookieJarRaf = requestAnimationFrame(frame);
+          return;
+        }
+
+        cookieJarRaf = null;
+        playing = false;
+        seekTo(trackEnd);
+        setTimeout(() => {
+          if (!scrubbing && cursorMs >= trackEnd - 1) callout.classList.remove('show');
+        }, 450);
+      }
+
+      function startPlaybackFrom(ms) {
+        playing = true;
+        playOriginMs = ms;
+        playOriginPerf = performance.now();
+        const remaining = Math.max(trackEnd - ms, 1);
+        playDur = durationMs * (remaining / trackSpan);
+        if (cookieJarRaf) cancelAnimationFrame(cookieJarRaf);
+        cookieJarRaf = requestAnimationFrame(frame);
+      }
+
+      function onPointerDown(e) {
+        if (e.button != null && e.button !== 0) return;
+        e.preventDefault();
+        scrubbing = true;
+        stopPlayback();
+        tlTrack.classList.add('is-scrubbing');
+        tlTrack.setPointerCapture(e.pointerId);
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerMove(e) {
+        if (!scrubbing) return;
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerUp(e) {
+        if (!scrubbing) return;
+        scrubbing = false;
+        tlTrack.classList.remove('is-scrubbing');
+        try { tlTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      tlTrack.onpointerdown = onPointerDown;
+      tlTrack.onpointermove = onPointerMove;
+      tlTrack.onpointerup = onPointerUp;
+      tlTrack.onpointercancel = onPointerUp;
+
+      if (cookieJarRaf) {
+        cancelAnimationFrame(cookieJarRaf);
+        cookieJarRaf = null;
+      }
+      clearFlyEffects();
+      [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+      marksByKey.clear();
+      jarFill.innerHTML = '';
+      finale.textContent = '';
+      seekTo(trackStart);
+      startPlaybackFrom(trackStart);
+    }
+
+    function initTripleSlide() {
+      const root = document.getElementById('triple-root');
+      if (!root) return;
+
+      if (tripleRaf) {
+        cancelAnimationFrame(tripleRaf);
+        tripleRaf = null;
+      }
+      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+
+      const count = Number(root.dataset.count) || 0;
+      let days = [];
+      try {
+        days = JSON.parse(root.dataset.days || '[]');
+      } catch (_) {
+        days = [];
+      }
+
+      const cookieLayer = document.getElementById('triple-cookies');
+      const headline = document.getElementById('triple-headline');
+      const sub = document.getElementById('triple-sub');
+      const list = document.getElementById('triple-list');
+      const canvas = document.getElementById('triple-confetti');
+      const stage = root.querySelector('.triple-stage');
+
+      list.innerHTML = days.map(d => {
+        const when = d.date
+          ? new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-US', {
+              month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+            })
+          : (d.label || '');
+        const puzzle = (d.puzzle || '').replace(/^#/, '');
+        const meta = puzzle ? `Pips #${puzzle}` : '';
+        return `
+          <div class="triple-day">
+            <span class="when">${when}</span>
+            <span class="meta">${meta}</span>
+          </div>
+        `;
+      }).join('');
+
+      headline.textContent = '0';
+      headline.classList.remove('show');
+      sub.classList.remove('show');
+      list.classList.remove('show');
+
+      const kinds = [
+        { kind: 'easy', emoji: '🟢🍪' },
+        { kind: 'medium', emoji: '🟡🍪' },
+        { kind: 'hard', emoji: '🔴🍪' },
+      ];
+      const COPIES = 40;
+      const stageRect = root.getBoundingClientRect();
+      const fieldW = Math.max(stageRect.width, 280);
+      const fieldH = Math.max(stageRect.height, 480);
+      cookieLayer.innerHTML = '';
+      const cookies = [];
+      for (let i = 0; i < COPIES; i++) {
+        for (const k of kinds) {
+          const el = document.createElement('span');
+          el.className = 'triple-cookie';
+          el.dataset.kind = k.kind;
+          el.textContent = k.emoji;
+          // Fill the full slide area
+          const ox = (Math.random() - 0.5) * fieldW * 0.95;
+          const oy = (Math.random() - 0.5) * fieldH * 0.92;
+          const or = (Math.random() - 0.5) * 56;
+          el.style.setProperty('--ox', `${ox.toFixed(1)}px`);
+          el.style.setProperty('--oy', `${oy.toFixed(1)}px`);
+          el.style.setProperty('--or', `${or.toFixed(1)}deg`);
+          el.style.zIndex = String(10 + Math.floor(Math.random() * 20));
+          // Blast farther so motion fills the screen
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.max(fieldW, fieldH) * (0.35 + Math.random() * 0.55);
+          el.style.setProperty('--ex', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+          el.style.setProperty('--ey', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+          el.style.setProperty('--er', `${((Math.random() - 0.5) * 260).toFixed(1)}deg`);
+          cookieLayer.appendChild(el);
+          cookies.push(el);
+        }
+      }
+      // Shuffle so pop order mixes colors
+      for (let i = cookies.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cookies[i], cookies[j]] = [cookies[j], cookies[i]];
+      }
+
+      const later = (fn, ms) => {
+        const id = setTimeout(fn, ms);
+        tripleTimers.push(id);
+        return id;
+      };
+
+      function sizeCanvas() {
+        const rect = root.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        canvas.style.width = `${rect.width}px`;
+        canvas.style.height = `${rect.height}px`;
+        return canvas.getContext('2d');
+      }
+
+      function burstConfetti() {
+        const ctx = sizeCanvas();
+        const w = canvas.width;
+        const h = canvas.height;
+        const colors = ['#5ecf7a', '#f5c542', '#ff6b6b', '#fff', '#ffd27a', '#c9a0ff'];
+        const parts = Array.from({ length: 280 }, () => {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.2 + Math.random() * 5.8;
+          return {
+            x: w * (0.1 + Math.random() * 0.8),
+            y: h * (0.15 + Math.random() * 0.5),
+            vx: Math.cos(angle) * speed * (0.55 + Math.random()),
+            vy: Math.sin(angle) * speed - 2.8,
+            g: 0.028 + Math.random() * 0.025,
+            size: 14 + Math.random() * 22,
+            rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.16,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1,
+          };
+        });
+
+        const start = performance.now();
+        const lifeSec = 12;
+        function frame(now) {
+          const t = (now - start) / 1000;
+          ctx.clearRect(0, 0, w, h);
+          let alive = false;
+          for (const p of parts) {
+            p.vy += p.g;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vr;
+            p.life = Math.max(0, 1 - t / lifeSec);
+            if (p.life <= 0 || p.y > h + 40) continue;
+            alive = true;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+            ctx.restore();
+          }
+          if (alive) {
+            tripleRaf = requestAnimationFrame(frame);
+          } else {
+            tripleRaf = null;
+            ctx.clearRect(0, 0, w, h);
+          }
+        }
+        tripleRaf = requestAnimationFrame(frame);
+      }
+
+      // Flood the screen quickly
+      const popStagger = 6;
+      cookies.forEach((c, i) => {
+        later(() => c.classList.add('pop'), 40 + i * popStagger);
+      });
+
+      // Explode once the field is packed
+      const pileDone = 40 + cookies.length * popStagger + 450;
+      later(() => {
+        cookies.forEach(c => {
+          c.classList.remove('pop');
+          void c.offsetWidth;
+          c.classList.add('explode');
+        });
+        burstConfetti();
+      }, pileDone);
+
+      // Reveal count + list after the blast
+      later(() => {
+        headline.classList.add('show');
+        sub.classList.add('show');
+        animateNumber(headline, count, 1100);
+        list.classList.add('show');
+        [...list.querySelectorAll('.triple-day')].forEach((row, i) => {
+          later(() => row.classList.add('show'), 140 + i * 180);
+        });
+      }, pileDone + 900);
+    }
+
+    function buildSlides(p) {
+      const minWd = Math.min(...p.weekday_avgs.map(d => d.avg_sec));
+      const maxWd = Math.max(...p.weekday_avgs.map(d => d.avg_sec));
+      const monthAvgs = p.month_avgs || [];
+      const minMo = monthAvgs.length ? Math.min(...monthAvgs.map(d => d.avg_sec)) : 0;
+      const maxMo = monthAvgs.length ? Math.max(...monthAvgs.map(d => d.avg_sec)) : 0;
+
+      const slides = [
+        // 1. Intro
+        {
+          bg: `linear-gradient(155deg, ${hexToRgba(p.color, 0.85)} 0%, #1b132b 85%)`,
+          html: `
+            <img class="hero-avatar" src="${p.avatar}" alt="${p.name}" />
+            <div class="kicker">2026 Pips Wrapped</div>
+            <div class="big-num">${p.name}</div>
+            <p class="muted" style="margin-top:8px;">Tap next to relive your year in Pips.</p>
+          `
+        },
+        // 2. Total Time
+        {
+          bg: `linear-gradient(160deg, #2a1845 0%, ${hexToRgba(p.color, 0.72)} 100%)`,
+          html: `
+            <div class="big-num" id="total-time-count" data-sec="${p.total_sec}">0h 0m</div>
+            <p class="lead">spent solving Hard Pips.</p>
+            <div class="stat-row" style="grid-template-columns: 1fr;">
+              <div class="stat-box">
+                <div class="label">Average</div>
+                <div class="val">${p.avg_fmt}</div>
+                <div class="sub">per puzzle</div>
+              </div>
+            </div>
+          `
+        },
+        // 3. Fastest & Slowest
+        {
+          bg: `linear-gradient(155deg, #16243a 0%, ${hexToRgba(p.color, 0.65)} 100%)`,
+          html: `
+            <div class="kicker">Highs & Lows</div>
+            <div class="stat-row" style="margin-top:4px; grid-template-columns: 1fr;">
+              <div class="stat-box">
+                <div class="label">Fastest Hard</div>
+                <div class="val">${p.fastest.time}</div>
+                <div class="sub">${p.fastest.puzzle} · ${p.fastest.date}</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">Slowest Hard</div>
+                <div class="val">${p.slowest.time}</div>
+                <div class="sub">${p.slowest.puzzle} · ${p.slowest.date}</div>
+              </div>
+            </div>
+            <div class="stat-row" style="grid-template-columns: 1fr;">
+              <div class="stat-box">
+                <div class="label">Under 2:00</div>
+                <div class="val">${p.under_2m_pct}%</div>
+                <div class="sub">${p.under_2m_count} puzzles</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">Over 10:00</div>
+                <div class="val">${p.over_10m_pct}%</div>
+                <div class="sub">${p.over_10m_count} puzzles</div>
+              </div>
+            </div>
+          `
+        },
+        // 4. Solving Rhythm
+        {
+          bg: `linear-gradient(155deg, #17272e 0%, ${hexToRgba(p.color, 0.68)} 100%)`,
+          html: `
+            <div class="kicker">Your Solving Rhythm</div>
+            <div class="stat-row" style="margin-top:0;">
+              <div class="stat-box">
+                <div class="label">Best Week</div>
+                <div class="val">${p.best_week.avg_fmt}</div>
+                <div class="sub">${p.best_week.range}</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">Worst Week</div>
+                <div class="val">${p.worst_week.avg_fmt}</div>
+                <div class="sub">${p.worst_week.range}</div>
+              </div>
+            </div>
+            <div class="chart-block">
+              <div class="chart-label">Average by day</div>
+              <div class="bars">
+                ${p.weekday_avgs.map(d => {
+                  const pct = maxWd === minWd ? 60 : 28 + ((d.avg_sec - minWd) / (maxWd - minWd)) * 68;
+                  const isBest = d.avg_sec === minWd;
+                  return `
+                    <div class="bar-col">
+                      <div class="bar-val">${d.avg_fmt}</div>
+                      <div class="bar-fill ${isBest ? 'best' : ''}" style="height:${pct.toFixed(0)}%"></div>
+                      <div class="bar-day">${d.short}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="chart-block">
+              <div class="chart-label">Average by month</div>
+              <div class="bars month-bars">
+                ${monthAvgs.map(d => {
+                  const pct = maxMo === minMo ? 60 : 28 + ((d.avg_sec - minMo) / (maxMo - minMo)) * 68;
+                  const isBest = d.avg_sec === minMo;
+                  return `
+                    <div class="bar-col">
+                      <div class="bar-val">${d.avg_fmt}</div>
+                      <div class="bar-fill ${isBest ? 'best' : ''}" style="height:${pct.toFixed(0)}%"></div>
+                      <div class="bar-day">${d.month}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `
+        },
+        // 5. Cookies
+        {
+          bg: `linear-gradient(155deg, #3b2314 0%, ${hexToRgba(p.color, 0.72)} 100%)`,
+          html: `
+            <div class="cookie-jar-slide" id="cookie-jar-root"
+              data-hard="${p.cookies.hard}"
+              data-medium="${p.cookies.medium}"
+              data-easy="${p.cookies.easy}"
+              data-total="${p.cookies.total}"
+              data-hard-cookies='${JSON.stringify(p.cookies.hard_cookies || []).replace(/'/g, "&#39;")}'
+              data-medium-dates='${JSON.stringify(p.cookies.medium_dates || []).replace(/'/g, "&#39;")}'
+              data-easy-dates='${JSON.stringify(p.cookies.easy_dates || []).replace(/'/g, "&#39;")}'
+              data-track-start="${p.cookies.track_start || '2026-01-01'}"
+              data-track-end="${p.cookies.track_end || '2026-12-31'}">
+              <div class="kicker">Cookie Jar</div>
+
+              <div class="cookie-timeline">
+                <div class="tl-track" id="tl-track">
+                  <div class="tl-line"><div class="tl-progress" id="tl-progress"></div></div>
+                  <div class="tl-playhead" id="tl-playhead"></div>
+                </div>
+                <div class="tl-labels"><span>January</span><span>December</span></div>
+              </div>
+
+              <div class="cookie-date-callout" id="cookie-date-callout" aria-live="polite"></div>
+
+              <div class="jar-wrap" id="jar-wrap">
+                <div class="jar">
+                  <div class="jar-fill" id="jar-fill"></div>
+                  <svg class="jar-art" viewBox="0 0 100 140" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="glassBody" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#b9e9f2" stop-opacity="0.55"/>
+                        <stop offset="45%" stop-color="#7ecadf" stop-opacity="0.28"/>
+                        <stop offset="100%" stop-color="#5bb8d0" stop-opacity="0.4"/>
+                      </linearGradient>
+                      <linearGradient id="glassLid" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#d7f4fa" stop-opacity="0.75"/>
+                        <stop offset="100%" stop-color="#6fc0d6" stop-opacity="0.45"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M22 40
+                             C20 44 18 52 18 70
+                             L18 108
+                             C18 120 28 128 50 128
+                             C72 128 82 120 82 108
+                             L82 70
+                             C82 52 80 44 78 40
+                             C74 36 26 36 22 40 Z"
+                          fill="url(#glassBody)" stroke="#6aa8b8" stroke-width="2.4" stroke-linejoin="round"/>
+                    <ellipse cx="50" cy="38" rx="30" ry="5.5" fill="#c8eef6" fill-opacity="0.55" stroke="#6aa8b8" stroke-width="2.2"/>
+                    <ellipse cx="50" cy="32" rx="28" ry="5" fill="url(#glassLid)" stroke="#6aa8b8" stroke-width="2.2"/>
+                    <path d="M34 32 L42 18 Q50 14 58 18 L66 32 Z"
+                          fill="url(#glassLid)" stroke="#6aa8b8" stroke-width="2.2" stroke-linejoin="round"/>
+                    <circle cx="50" cy="12" r="8" fill="url(#glassLid)" stroke="#6aa8b8" stroke-width="2.2"/>
+                    <circle cx="47" cy="9.5" r="2.2" fill="#fff" fill-opacity="0.7"/>
+                    <path d="M28 52 C26 68 26 92 29 112" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+                    <path d="M34 56 C33 72 33 90 35 108" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.35"/>
+                    <path d="M72 54 C73 72 73 94 71 110" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.28"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="jar-cookie-tip" id="jar-cookie-tip" aria-live="polite"></div>
+
+              <div class="cookie-totals" id="cookie-totals">
+                <div class="cookie-total-row" id="row-hard"><span>🔴🍪</span><span class="n" id="tot-hard">0</span></div>
+                <div class="cookie-total-row" id="row-medium"><span>🟡🍪</span><span class="n"><span id="tot-medium">0</span> (x0.5)</span></div>
+                <div class="cookie-total-row" id="row-easy"><span>🟢🍪</span><span class="n"><span id="tot-easy">0</span> (x0.25)</span></div>
+                <div class="cookie-total-row grand"><span>Cookie Contributions</span><span class="n" id="tot-grand">0</span></div>
+              </div>
+              <div class="cookie-finale" id="cookie-finale"></div>
+            </div>
+          `
+        },
+      ];
+
+      const tripleDays = (p.cookies.triple_days || []);
+      if (tripleDays.length > 0) {
+        slides.push({
+          bg: `linear-gradient(155deg, #2a1630 0%, ${hexToRgba(p.color, 0.78)} 55%, #1a1020 100%)`,
+          html: `
+            <div class="triple-slide" id="triple-root"
+              data-count="${tripleDays.length}"
+              data-days='${JSON.stringify(tripleDays).replace(/'/g, "&#39;")}'>
+              <div class="kicker">Rare Achievement</div>
+              <div class="triple-stage">
+                <div class="triple-cookies" id="triple-cookies" aria-hidden="true"></div>
+                <canvas class="triple-confetti" id="triple-confetti"></canvas>
+              </div>
+              <div class="triple-headline" id="triple-headline">0</div>
+              <div class="triple-sub" id="triple-sub">Triple Cookie${tripleDays.length === 1 ? '' : 's'}</div>
+              <div class="triple-list" id="triple-list"></div>
+            </div>
+          `
+        });
+      }
+
+      slides.push({
+        bg: `linear-gradient(155deg, ${hexToRgba(p.color, 0.85)} 0%, #161022 85%)`,
+        html: `
+          <div class="kicker">2026 Pips Wrapped · ${p.name}</div>
+          <div class="summary-grid">
+            <div class="summary-item"><div class="k">Total Time</div><div class="v">${p.total_time_fmt}</div></div>
+            <div class="summary-item"><div class="k">Average Time</div><div class="v">${p.avg_fmt}</div></div>
+            <div class="summary-item"><div class="k">Fastest</div><div class="v">${p.fastest.time}<span class="date-suffix">${p.fastest.date}</span></div></div>
+            <div class="summary-item"><div class="k">Slowest</div><div class="v">${p.slowest.time}<span class="date-suffix">${p.slowest.date}</span></div></div>
+            <div class="summary-item"><div class="k">Under 2:00</div><div class="v">${p.under_2m_pct}%</div></div>
+            <div class="summary-item"><div class="k">Triple 🍪<span class="keep-case">s</span></div><div class="v">${p.cookies.triples}</div></div>
+            <div class="summary-item"><div class="k">🔴🍪<span class="keep-case">s</span></div><div class="v">${p.cookies.hard}</div></div>
+            <div class="summary-item"><div class="k">🟡🍪<span class="keep-case">s</span></div><div class="v">${p.cookies.medium}</div></div>
+            <div class="summary-item"><div class="k">🟢🍪<span class="keep-case">s</span></div><div class="v">${p.cookies.easy}</div></div>
+            <div class="summary-item"><div class="k">Cookie Contributions</div><div class="v">${p.cookies.total}</div></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="copy-link-btn">Copy my link</button>
+            <button class="btn btn-ghost" id="switch-btn">All players</button>
+          </div>
+        `
+      });
+
+      return slides;
+    }
+
+    function renderSlide() {
+      if (countUpRaf) {
+        cancelAnimationFrame(countUpRaf);
+        countUpRaf = null;
+      }
+      if (cookieJarRaf) {
+        cancelAnimationFrame(cookieJarRaf);
+        cookieJarRaf = null;
+      }
+      if (tripleRaf) {
+        cancelAnimationFrame(tripleRaf);
+        tripleRaf = null;
+      }
+      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+
+      const slides = buildSlides(currentPlayer);
+      const slide = slides[currentSlide];
+      bgEl.style.background = slide.bg;
+
+      progressEl.innerHTML = slides.map((_, i) =>
+        `<div class="progress-seg ${i < currentSlide ? 'done' : i === currentSlide ? 'active' : ''}"></div>`
+      ).join('');
+
+      slideEl.innerHTML = slide.html;
+      slideEl.style.animation = 'none';
+      void slideEl.offsetWidth;
+      slideEl.style.animation = 'fadeUp 0.28s ease';
+
+      const countEl = document.getElementById('total-time-count');
+      if (countEl) {
+        animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
+      }
+
+      initCookieJar();
+      initTripleSlide();
+
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.textContent = currentSlide === slides.length - 1 ? 'Done' : 'Next →';
+      counterEl.textContent = `${currentSlide + 1} / ${slides.length}`;
+
+      const copyBtn = document.getElementById('copy-link-btn');
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('player', currentPlayer.name.toLowerCase());
+          navigator.clipboard?.writeText(url.toString());
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy my link'), 1600);
+        };
+      }
+      const switchBtn = document.getElementById('switch-btn');
+      if (switchBtn) switchBtn.onclick = showHome;
+    }
+
+    function openPlayer(player) {
+      currentPlayer = player;
+      currentSlide = 0;
+      headerAvatar.src = player.avatar;
+      headerName.textContent = player.name;
+      homeEl.style.display = 'none';
+      collectiveEl.style.display = 'none';
+      storyEl.style.display = 'block';
+      const url = new URL(window.location.href);
+      url.searchParams.delete('jar');
+      url.searchParams.set('player', player.name.toLowerCase());
+      window.history.replaceState({}, '', url);
+      renderSlide();
+    }
+
+    function showHome() {
+      if (cookieJarRaf) {
+        cancelAnimationFrame(cookieJarRaf);
+        cookieJarRaf = null;
+      }
+      if (collectiveRaf) {
+        cancelAnimationFrame(collectiveRaf);
+        collectiveRaf = null;
+      }
+      if (contribRaf) {
+        cancelAnimationFrame(contribRaf);
+        contribRaf = null;
+      }
+      if (tripleRaf) {
+        cancelAnimationFrame(tripleRaf);
+        tripleRaf = null;
+      }
+      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      storyEl.style.display = 'none';
+      collectiveEl.style.display = 'none';
+      homeEl.style.display = 'block';
+      const url = new URL(window.location.href);
+      url.searchParams.delete('player');
+      url.searchParams.delete('jar');
+      window.history.replaceState({}, '', url);
+    }
+
+    function buildCollectiveCookies() {
+      const all = [];
+      for (const p of DATA.players) {
+        for (const c of (p.cookies.hard_cookies || [])) {
+          all.push({
+            date: c.date,
+            time: c.time,
+            player: p.name,
+            color: p.color,
+            avatar: p.avatar,
+          });
+        }
+      }
+      all.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.player.localeCompare(b.player));
+      return all;
+    }
+
+    function buildContribEvents() {
+      const events = [];
+      for (const p of DATA.players) {
+        const ck = p.cookies || {};
+        for (const c of (ck.hard_cookies || [])) {
+          events.push({ date: c.date, player: p.name, type: 'hard', value: 1 });
+        }
+        for (const d of (ck.medium_dates || [])) {
+          events.push({ date: d, player: p.name, type: 'medium', value: 0.5 });
+        }
+        for (const d of (ck.easy_dates || [])) {
+          events.push({ date: d, player: p.name, type: 'easy', value: 0.25 });
+        }
+      }
+      events.sort((a, b) => a.date.localeCompare(b.date) || a.player.localeCompare(b.player) || a.type.localeCompare(b.type));
+      return events;
+    }
+
+    function setCollectiveSlide(i) {
+      collectiveSlide = i;
+      const jarPanel = document.getElementById('collective-panel-jar');
+      const contribPanel = document.getElementById('collective-panel-contrib');
+      const title = document.getElementById('collective-title');
+      const prev = document.getElementById('collective-prev-btn');
+      const next = document.getElementById('collective-next-btn');
+      const counter = document.getElementById('collective-counter');
+      jarPanel.classList.toggle('is-hidden', i !== 0);
+      contribPanel.classList.toggle('is-hidden', i !== 1);
+      title.textContent = i === 0 ? 'Collective Cookie Jar' : 'Cookie Contributions';
+      counter.textContent = `${i + 1} / 2`;
+      prev.disabled = i === 0;
+      next.textContent = i === 1 ? 'Done' : 'Next →';
+      if (i === 1) initContribTimeline();
+    }
+
+    function openCollectiveJar() {
+      if (collectiveRaf) {
+        cancelAnimationFrame(collectiveRaf);
+        collectiveRaf = null;
+      }
+      if (contribRaf) {
+        cancelAnimationFrame(contribRaf);
+        contribRaf = null;
+      }
+      homeEl.style.display = 'none';
+      storyEl.style.display = 'none';
+      collectiveEl.style.display = 'block';
+      const url = new URL(window.location.href);
+      url.searchParams.delete('player');
+      url.searchParams.set('jar', 'collective');
+      window.history.replaceState({}, '', url);
+      setCollectiveSlide(0);
+      initCollectiveJar();
+    }
+
+    function initContribTimeline() {
+      if (contribRaf) {
+        cancelAnimationFrame(contribRaf);
+        contribRaf = null;
+      }
+
+      const tlTrack = document.getElementById('contrib-tl-track');
+      const tlProgress = document.getElementById('contrib-tl-progress');
+      const tlPlayhead = document.getElementById('contrib-tl-playhead');
+      const callout = document.getElementById('contrib-date-callout');
+      const totHard = document.getElementById('contrib-tot-hard');
+      const totMedium = document.getElementById('contrib-tot-medium');
+      const totEasy = document.getElementById('contrib-tot-easy');
+      const totGrand = document.getElementById('contrib-tot-grand');
+      const rowHard = document.getElementById('contrib-row-hard');
+      const rowMedium = document.getElementById('contrib-row-medium');
+      const rowEasy = document.getElementById('contrib-row-easy');
+      const summary = document.getElementById('contrib-summary');
+      const finale = document.getElementById('contrib-finale');
+
+      const stats = Object.fromEntries(DATA.players.map(p => [p.name, { hard: 0, medium: 0, easy: 0, total: 0 }]));
+      summary.innerHTML = `
+        <div class="contrib-summary-head">
+          <span></span><span></span>
+          <span class="col-tip">🔴</span>
+          <span class="col-tip">🟡<span class="mult">×0.5</span></span>
+          <span class="col-tip">🟢<span class="mult">×0.25</span></span>
+          <span class="col-total">Total</span>
+        </div>
+        ${DATA.players.map(p => `
+          <div class="contrib-summary-row" data-player="${p.name}" style="--player-color:${p.color}">
+            <img class="avatar" src="${p.avatar}" alt="" />
+            <span class="who">${p.name}</span>
+            <span class="bits" data-h>0</span>
+            <span class="bits" data-m>0</span>
+            <span class="bits" data-e>0</span>
+            <span class="bits total" data-t>0</span>
+          </div>
+        `).join('')}
+      `;
+
+      const events = buildContribEvents();
+      const trackStart = Date.parse('2026-01-01');
+      const trackEnd = wrappedTrackEndMs();
+      const trackSpan = Math.max(trackEnd - trackStart, 1);
+      const eventTimes = events.map(e => Date.parse(e.date));
+      const colorByName = Object.fromEntries(DATA.players.map(p => [p.name, p.color]));
+
+      let counts = { hard: 0, medium: 0, easy: 0 };
+      let next = 0;
+      let cursorMs = trackStart;
+      let scrubbing = false;
+      let playing = true;
+      let playOriginPerf = 0;
+      let playOriginMs = trackStart;
+      const durationMs = 4800;
+
+      function fmtDate(ms) {
+        return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      }
+
+      function pctForMs(ms) {
+        return Math.min(100, Math.max(0, ((ms - trackStart) / trackSpan) * 100));
+      }
+
+      function setProgress(pct) {
+        tlProgress.style.width = `${pct}%`;
+        tlPlayhead.style.left = `${pct}%`;
+      }
+
+      function updateTrackers() {
+        totHard.textContent = String(counts.hard);
+        totMedium.textContent = fmtScore(counts.medium * 0.5);
+        totEasy.textContent = fmtScore(counts.easy * 0.25);
+        totGrand.textContent = fmtScore(counts.hard + counts.medium * 0.5 + counts.easy * 0.25);
+        rowHard.classList.toggle('on', counts.hard > 0);
+        rowMedium.classList.toggle('on', counts.medium > 0);
+        rowEasy.classList.toggle('on', counts.easy > 0);
+      }
+
+      function reorderSummary() {
+        const rows = [...summary.querySelectorAll('.contrib-summary-row')];
+        rows.sort((a, b) => {
+          const ca = stats[a.dataset.player].total;
+          const cb = stats[b.dataset.player].total;
+          if (cb !== ca) return cb - ca;
+          return a.dataset.player.localeCompare(b.dataset.player);
+        });
+        rows.forEach(row => summary.appendChild(row));
+      }
+
+      function paintSummary() {
+        for (const p of DATA.players) {
+          const s = stats[p.name];
+          const row = summary.querySelector(`.contrib-summary-row[data-player="${p.name}"]`);
+          if (!row || !s) continue;
+          const active = s.total > 0 || s.hard > 0 || s.medium > 0 || s.easy > 0;
+          row.classList.toggle('on', active);
+          row.querySelector('[data-h]').textContent = String(s.hard);
+          row.querySelector('[data-m]').textContent = String(s.medium);
+          row.querySelector('[data-e]').textContent = String(s.easy);
+          row.querySelector('[data-t]').textContent = fmtScore(s.total);
+        }
+        reorderSummary();
+      }
+
+      function addMark(ev, when) {
+        if (ev.type !== 'hard') return;
+        const mark = document.createElement('div');
+        mark.className = 'tl-mark show spent';
+        mark.textContent = '🍪';
+        const pct = pctForMs(when);
+        mark.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+        const color = colorByName[ev.player];
+        if (color) mark.style.filter = `drop-shadow(0 0 4px ${color})`;
+        tlTrack.appendChild(mark);
+      }
+
+      function applyEvent(ev, when) {
+        counts[ev.type] += 1;
+        const s = stats[ev.player];
+        if (s) {
+          s[ev.type] += 1;
+          s.total = Math.round((s.hard + s.medium * 0.5 + s.easy * 0.25) * 100) / 100;
+        }
+        addMark(ev, when);
+      }
+
+      function ingestForward(ms) {
+        let changed = false;
+        while (next < eventTimes.length && eventTimes[next] <= ms) {
+          applyEvent(events[next], eventTimes[next]);
+          next += 1;
+          changed = true;
+        }
+        return changed;
+      }
+
+      function seekTo(ms) {
+        ms = Math.min(trackEnd, Math.max(trackStart, ms));
+        const lastApplied = next > 0 ? eventTimes[next - 1] : -Infinity;
+        // Rewind (or jump before last applied event): rebuild from scratch
+        if (ms < lastApplied) {
+          counts = { hard: 0, medium: 0, easy: 0 };
+          next = 0;
+          for (const p of DATA.players) {
+            stats[p.name] = { hard: 0, medium: 0, easy: 0, total: 0 };
+          }
+          [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+        }
+
+        cursorMs = ms;
+        setProgress(pctForMs(ms));
+        callout.textContent = fmtDate(ms);
+        callout.classList.add('show');
+        ingestForward(ms);
+        updateTrackers();
+        paintSummary();
+        finale.textContent = ms >= trackEnd - 1 ? (DATA.cookie_caveat || '') : '';
+      }
+
+      function msFromClientX(clientX) {
+        const rect = tlTrack.getBoundingClientRect();
+        if (rect.width <= 0) return trackStart;
+        const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        return trackStart + trackSpan * pct;
+      }
+
+      function stopPlayback() {
+        playing = false;
+        if (contribRaf) {
+          cancelAnimationFrame(contribRaf);
+          contribRaf = null;
+        }
+      }
+
+      function startPlaybackFrom(ms) {
+        playing = true;
+        playOriginMs = ms;
+        playOriginPerf = performance.now();
+        const remaining = Math.max(trackEnd - ms, 1);
+        const fullSpan = trackEnd - trackStart;
+        // Scale remaining duration so full year ≈ durationMs
+        playOriginPerf = performance.now();
+        // Store scaled duration for remaining portion
+        tlTrack.dataset.playDur = String(durationMs * (remaining / fullSpan));
+        if (contribRaf) cancelAnimationFrame(contribRaf);
+        contribRaf = requestAnimationFrame(frame);
+      }
+
+      function frame(now) {
+        if (!playing) {
+          contribRaf = null;
+          return;
+        }
+        const playDur = Number(tlTrack.dataset.playDur) || durationMs;
+        const t = Math.min(1, (now - playOriginPerf) / playDur);
+        const ms = playOriginMs + (trackEnd - playOriginMs) * t;
+        cursorMs = ms;
+        setProgress(pctForMs(ms));
+        callout.textContent = fmtDate(ms);
+        callout.classList.add('show');
+        if (ingestForward(ms)) {
+          updateTrackers();
+          paintSummary();
+        }
+
+        if (t < 1) {
+          contribRaf = requestAnimationFrame(frame);
+          return;
+        }
+
+        contribRaf = null;
+        playing = false;
+        seekTo(trackEnd);
+        setTimeout(() => {
+          if (!scrubbing && cursorMs >= trackEnd - 1) callout.classList.remove('show');
+        }, 500);
+      }
+
+      function onPointerDown(e) {
+        if (e.button != null && e.button !== 0) return;
+        e.preventDefault();
+        scrubbing = true;
+        stopPlayback();
+        tlTrack.classList.add('is-scrubbing');
+        tlTrack.setPointerCapture(e.pointerId);
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerMove(e) {
+        if (!scrubbing) return;
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerUp(e) {
+        if (!scrubbing) return;
+        scrubbing = false;
+        tlTrack.classList.remove('is-scrubbing');
+        try { tlTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      tlTrack.onpointerdown = onPointerDown;
+      tlTrack.onpointermove = onPointerMove;
+      tlTrack.onpointerup = onPointerUp;
+      tlTrack.onpointercancel = onPointerUp;
+
+      // Reset UI
+      counts = { hard: 0, medium: 0, easy: 0 };
+      next = 0;
+      [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+      finale.textContent = '';
+      seekTo(trackStart);
+      startPlaybackFrom(trackStart);
+    }
+
+    function initCollectiveJar() {
+      const root = document.getElementById('collective-root');
+      const tlTrack = document.getElementById('collective-tl-track');
+      const tlProgress = document.getElementById('collective-tl-progress');
+      const tlPlayhead = document.getElementById('collective-tl-playhead');
+      const jarWrap = document.getElementById('collective-jar-wrap');
+      const jarFill = document.getElementById('collective-jar-fill');
+      const callout = document.getElementById('collective-date-callout');
+      const countEl = document.getElementById('collective-count');
+      const jarTip = document.getElementById('collective-jar-tip');
+      const breakdown = document.getElementById('collective-breakdown');
+
+      // Reset dynamic bits
+      [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+      jarFill.innerHTML = '';
+      callout.classList.remove('show');
+      callout.innerHTML = '';
+      jarTip.classList.remove('show');
+      jarTip.textContent = '';
+      tlProgress.style.width = '0%';
+      tlPlayhead.style.left = '0%';
+
+      const cookies = buildCollectiveCookies();
+      const trackStart = Date.parse('2026-01-01');
+      const trackEnd = wrappedTrackEndMs();
+      const trackSpan = Math.max(trackEnd - trackStart, 1);
+      const marksByKey = new Map();
+      let activeJarCookie = null;
+      let activeTlMark = null;
+      const landedByPlayer = Object.fromEntries(DATA.players.map(p => [p.name, 0]));
+
+      breakdown.innerHTML = DATA.players.map(p => `
+        <div class="collective-row" data-player="${p.name}" style="--player-color:${p.color}">
+          <img class="avatar" src="${p.avatar}" alt="" />
+          <span class="who">${p.name}</span>
+          <span class="bits"><span data-hard-count>0</span></span>
+        </div>
+      `).join('');
+
+      function reorderBreakdown() {
+        const rows = [...breakdown.querySelectorAll('.collective-row')];
+        rows.sort((a, b) => {
+          const ca = landedByPlayer[a.dataset.player] || 0;
+          const cb = landedByPlayer[b.dataset.player] || 0;
+          if (cb !== ca) return cb - ca;
+          return a.dataset.player.localeCompare(b.dataset.player);
+        });
+        rows.forEach(row => breakdown.appendChild(row));
+      }
+
+      function setCallout(cookie, ms) {
+        callout.innerHTML = `
+          <img src="${cookie.avatar}" alt="" style="--player-color:${cookie.color}" />
+          <span>${fmtDate(ms)} · ${cookie.time}</span>
+        `;
+        callout.classList.add('show');
+      }
+
+      function cookieKey(c) {
+        return `${c.date}__${c.time}__${c.player}`;
+      }
+
+      function fmtDate(ms) {
+        return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+      }
+
+      function pctForMs(ms) {
+        return Math.min(100, Math.max(0, ((ms - trackStart) / trackSpan) * 100));
+      }
+
+      function setProgress(pct) {
+        tlProgress.style.width = `${pct}%`;
+        tlPlayhead.style.left = `${pct}%`;
+      }
+
+      function clearHighlight() {
+        if (activeTlMark) activeTlMark.classList.remove('selected');
+        activeTlMark = null;
+      }
+
+      function hideTip() {
+        if (activeJarCookie) activeJarCookie.classList.remove('active');
+        activeJarCookie = null;
+        clearHighlight();
+        jarTip.classList.remove('show');
+        jarTip.textContent = '';
+      }
+
+      function showTip(cookieEl) {
+        if (activeJarCookie === cookieEl) {
+          hideTip();
+          return;
+        }
+        if (activeJarCookie) activeJarCookie.classList.remove('active');
+        clearHighlight();
+        activeJarCookie = cookieEl;
+        cookieEl.classList.add('active');
+        const date = cookieEl.dataset.date;
+        const time = cookieEl.dataset.time;
+        const player = cookieEl.dataset.player;
+        jarTip.textContent = `${player} · ${fmtDate(Date.parse(date))} · ${time}`;
+        jarTip.classList.add('show');
+        const mark = marksByKey.get(cookieEl.dataset.key);
+        if (mark) {
+          activeTlMark = mark;
+          mark.classList.add('selected');
+        }
+      }
+
+      jarFill.onclick = (e) => {
+        const el = e.target.closest('.jar-cookie');
+        if (!el || !jarFill.contains(el)) return;
+        e.stopPropagation();
+        showTip(el);
+      };
+      root.onclick = (e) => {
+        if (!e.target.closest('.jar-cookie')) hideTip();
+      };
+
+      const HARD_GOAL = 100;
+      const durationMs = Math.max(5200, cookies.length * 120);
+      const cookieTimes = cookies.map(c => Date.parse(c.date));
+      let next = 0;
+      let landed = 0;
+      let cursorMs = trackStart;
+      let scrubbing = false;
+      let playing = true;
+      let playOriginPerf = 0;
+      let playOriginMs = trackStart;
+      let playDur = durationMs;
+      const flyTimeouts = [];
+      const pendingLand = new Set();
+
+      function paintBreakdown() {
+        for (const p of DATA.players) {
+          const row = breakdown.querySelector(`.collective-row[data-player="${p.name}"]`);
+          if (!row) continue;
+          const n = landedByPlayer[p.name] || 0;
+          row.classList.toggle('on', n > 0);
+          const hardEl = row.querySelector('[data-hard-count]');
+          if (hardEl) hardEl.textContent = String(n);
+        }
+        reorderBreakdown();
+      }
+
+      function clearFlyEffects() {
+        while (flyTimeouts.length) clearTimeout(flyTimeouts.pop());
+        pendingLand.clear();
+        [...root.querySelectorAll('.fly-cookie')].forEach(el => el.remove());
+      }
+
+      function dropIntoJar(cookie, key, { pulse = true } = {}) {
+        if (jarFill.querySelector(`[data-key="${CSS.escape(key)}"]`)) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jar-cookie';
+        btn.textContent = '🍪';
+        btn.dataset.date = cookie.date;
+        btn.dataset.time = cookie.time;
+        btn.dataset.player = cookie.player;
+        btn.dataset.key = key;
+        btn.title = cookie.player;
+        btn.style.filter = `drop-shadow(0 0 3px ${cookie.color})`;
+        jarFill.appendChild(btn);
+        if (pulse) {
+          jarFill.classList.remove('pulse');
+          void jarFill.offsetWidth;
+          jarFill.classList.add('pulse');
+        }
+      }
+
+      function placeMark(cookie, pct) {
+        const key = cookieKey(cookie);
+        if (marksByKey.has(key)) return marksByKey.get(key);
+        const mark = document.createElement('div');
+        mark.className = 'tl-mark show spent';
+        mark.textContent = '🍪';
+        mark.dataset.key = key;
+        mark.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+        mark.style.filter = `drop-shadow(0 0 4px ${cookie.color})`;
+        tlTrack.appendChild(mark);
+        marksByKey.set(key, mark);
+        return mark;
+      }
+
+      function flyFromMark(mark, cookie, key) {
+        const rootRect = root.getBoundingClientRect();
+        const markRect = mark.getBoundingClientRect();
+        const jarRect = jarWrap.getBoundingClientRect();
+        const startX = markRect.left + markRect.width / 2 - rootRect.left;
+        const startY = markRect.top + markRect.height / 2 - rootRect.top;
+        const endX = jarRect.left + jarRect.width / 2 - rootRect.left;
+        const endY = jarRect.top + jarRect.height * 0.55 - rootRect.top;
+        const crumb = document.createElement('div');
+        crumb.className = 'fly-cookie';
+        crumb.textContent = '🍪';
+        crumb.style.left = `${startX}px`;
+        crumb.style.top = `${startY}px`;
+        crumb.style.setProperty('--dx', `${endX - startX}px`);
+        crumb.style.setProperty('--dy', `${endY - startY}px`);
+        crumb.style.setProperty('--dur', '0.32s');
+        crumb.style.filter = `drop-shadow(0 0 4px ${cookie.color})`;
+        root.appendChild(crumb);
+        pendingLand.add(key);
+
+        const tid = setTimeout(() => {
+          crumb.remove();
+          if (!pendingLand.has(key)) return;
+          pendingLand.delete(key);
+          dropIntoJar(cookie, key);
+          landed += 1;
+          landedByPlayer[cookie.player] = (landedByPlayer[cookie.player] || 0) + 1;
+          paintBreakdown();
+          countEl.textContent = `${landed}/${HARD_GOAL}`;
+        }, 320);
+        flyTimeouts.push(tid);
+      }
+
+      function spawnCookieAnimated(cookie, pct) {
+        const key = cookieKey(cookie);
+        if (marksByKey.has(key)) return;
+        const mark = document.createElement('div');
+        mark.className = 'tl-mark show';
+        mark.textContent = '🍪';
+        mark.dataset.key = key;
+        mark.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+        mark.style.filter = `drop-shadow(0 0 4px ${cookie.color})`;
+        tlTrack.appendChild(mark);
+        marksByKey.set(key, mark);
+        requestAnimationFrame(() => {
+          if (!marksByKey.has(key)) return;
+          mark.classList.add('spent');
+          flyFromMark(mark, cookie, key);
+        });
+      }
+
+      function seekTo(ms) {
+        ms = Math.min(trackEnd, Math.max(trackStart, ms));
+        cursorMs = ms;
+        clearFlyEffects();
+        hideTip();
+        [...tlTrack.querySelectorAll('.tl-mark')].forEach(m => m.remove());
+        marksByKey.clear();
+        jarFill.innerHTML = '';
+
+        for (const p of DATA.players) landedByPlayer[p.name] = 0;
+        landed = 0;
+        next = 0;
+
+        for (let i = 0; i < cookies.length; i++) {
+          if (cookieTimes[i] > ms) break;
+          const cookie = cookies[i];
+          const pct = pctForMs(cookieTimes[i]);
+          placeMark(cookie, pct);
+          dropIntoJar(cookie, cookieKey(cookie), { pulse: false });
+          landed += 1;
+          landedByPlayer[cookie.player] = (landedByPlayer[cookie.player] || 0) + 1;
+          next = i + 1;
+        }
+
+        setProgress(pctForMs(ms));
+        countEl.textContent = `${landed}/${HARD_GOAL}`;
+        paintBreakdown();
+        callout.innerHTML = '';
+        callout.textContent = fmtDate(ms);
+        callout.classList.add('show');
+      }
+
+      function msFromClientX(clientX) {
+        const rect = tlTrack.getBoundingClientRect();
+        if (rect.width <= 0) return trackStart;
+        const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        return trackStart + trackSpan * pct;
+      }
+
+      function stopPlayback() {
+        playing = false;
+        if (collectiveRaf) {
+          cancelAnimationFrame(collectiveRaf);
+          collectiveRaf = null;
+        }
+      }
+
+      function frame(now) {
+        if (!playing) {
+          collectiveRaf = null;
+          return;
+        }
+        const t = Math.min(1, (now - playOriginPerf) / playDur);
+        const ms = playOriginMs + (trackEnd - playOriginMs) * t;
+        cursorMs = ms;
+        setProgress(pctForMs(ms));
+        callout.textContent = fmtDate(ms);
+        callout.classList.add('show');
+
+        while (next < cookieTimes.length && cookieTimes[next] <= ms) {
+          const cookie = cookies[next];
+          setCallout(cookie, cookieTimes[next]);
+          spawnCookieAnimated(cookie, pctForMs(cookieTimes[next]));
+          next += 1;
+        }
+
+        if (t < 1) {
+          collectiveRaf = requestAnimationFrame(frame);
+          return;
+        }
+
+        collectiveRaf = null;
+        playing = false;
+        seekTo(trackEnd);
+        setTimeout(() => {
+          if (!scrubbing && cursorMs >= trackEnd - 1) callout.classList.remove('show');
+        }, 500);
+      }
+
+      function startPlaybackFrom(ms) {
+        playing = true;
+        playOriginMs = ms;
+        playOriginPerf = performance.now();
+        const remaining = Math.max(trackEnd - ms, 1);
+        playDur = durationMs * (remaining / trackSpan);
+        if (collectiveRaf) cancelAnimationFrame(collectiveRaf);
+        collectiveRaf = requestAnimationFrame(frame);
+      }
+
+      function onPointerDown(e) {
+        if (e.button != null && e.button !== 0) return;
+        e.preventDefault();
+        scrubbing = true;
+        stopPlayback();
+        tlTrack.classList.add('is-scrubbing');
+        tlTrack.setPointerCapture(e.pointerId);
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerMove(e) {
+        if (!scrubbing) return;
+        seekTo(msFromClientX(e.clientX));
+      }
+
+      function onPointerUp(e) {
+        if (!scrubbing) return;
+        scrubbing = false;
+        tlTrack.classList.remove('is-scrubbing');
+        try { tlTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      tlTrack.onpointerdown = onPointerDown;
+      tlTrack.onpointermove = onPointerMove;
+      tlTrack.onpointerup = onPointerUp;
+      tlTrack.onpointercancel = onPointerUp;
+
+      if (collectiveRaf) {
+        cancelAnimationFrame(collectiveRaf);
+        collectiveRaf = null;
+      }
+      clearFlyEffects();
+      countEl.textContent = `0/${HARD_GOAL}`;
+      seekTo(trackStart);
+      startPlaybackFrom(trackStart);
+    }
+
+    // Build picker (alphabetical)
+    [...DATA.players]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(p => {
+      const card = document.createElement('button');
+      card.className = 'player-card';
+      card.style.setProperty('--player-color', p.color);
+      card.innerHTML = `
+        <img src="${p.avatar}" alt="${p.name}" />
+        <div class="name">${p.name}</div>
+      `;
+      card.onclick = () => openPlayer(p);
+      gridEl.appendChild(card);
+    });
+
+    prevBtn.onclick = () => {
+      if (currentSlide > 0) {
+        currentSlide--;
+        renderSlide();
+      }
+    };
+
+    nextBtn.onclick = () => {
+      const total = buildSlides(currentPlayer).length;
+      if (currentSlide < total - 1) {
+        currentSlide++;
+        renderSlide();
+      } else {
+        showHome();
+      }
+    };
+
+    closeBtn.onclick = showHome;
+    collectiveHomeBtn.onclick = openCollectiveJar;
+    collectiveCloseBtn.onclick = showHome;
+
+    document.getElementById('collective-prev-btn').onclick = () => {
+      if (collectiveSlide > 0) setCollectiveSlide(collectiveSlide - 1);
+    };
+    document.getElementById('collective-next-btn').onclick = () => {
+      if (collectiveSlide < 1) setCollectiveSlide(collectiveSlide + 1);
+      else showHome();
+    };
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && (storyEl.style.display === 'block' || collectiveEl.style.display === 'block')) {
+        showHome();
+        return;
+      }
+      if (collectiveEl.style.display === 'block') {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          document.getElementById('collective-next-btn').click();
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          document.getElementById('collective-prev-btn').click();
+        }
+        return;
+      }
+      if (storyEl.style.display !== 'block') return;
+      if (e.key === 'ArrowRight' || e.key === ' ') nextBtn.click();
+      if (e.key === 'ArrowLeft') prevBtn.click();
+    });
+
+    // Direct link support (?player=vanessa or ?jar=collective)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('jar') === 'collective') {
+      openCollectiveJar();
+    } else {
+      const param = params.get('player');
+      if (param) {
+        const match = DATA.players.find(p => p.name.toLowerCase() === param.toLowerCase());
+        if (match) openPlayer(match);
+      }
+    }
+  </script>
+</body>
+</html>
