@@ -1715,15 +1715,15 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      // Heavy overlap so rounded corners never leave holes in the wall.
-      const tileW = 64;
-      const tileH = 118;
-      const stepX = 44;
-      const stepY = 82;
-      const cols = Math.ceil(w / stepX) + 4;
-      const rows = Math.ceil(h / stepY) + 4;
-      const originX = -stepX * 1.5;
-      const originY = -stepY * 1.5;
+      // Slight overlap — tiles sit nearly edge-to-edge.
+      const tileW = 56;
+      const tileH = 104;
+      const stepX = 52;
+      const stepY = 98;
+      const cols = Math.ceil(w / stepX) + 3;
+      const rows = Math.ceil(h / stepY) + 3;
+      const originX = -stepX;
+      const originY = -stepY;
       const cx = (cols - 1) / 2;
       const cy = (rows - 1) / 2;
       const tiles = [];
