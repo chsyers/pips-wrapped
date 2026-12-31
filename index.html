@@ -1504,6 +1504,7 @@
       display: flex;
       align-items: stretch;
       justify-content: stretch;
+      overflow: visible;
     }
 
     .pips-board-frame {
@@ -1516,6 +1517,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: visible;
     }
 
     .pips-board {
@@ -1537,10 +1539,12 @@
       top: 0;
       pointer-events: none;
       overflow: visible;
-      z-index: 2;
+      z-index: 1;
     }
 
     .pips-cell {
+      position: relative;
+      z-index: 2;
       border-radius: 12px;
       background: var(--fill);
       opacity: 0;
@@ -1548,12 +1552,19 @@
       box-sizing: border-box;
     }
 
+    .pips-badge-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      overflow: visible;
+    }
+
     .pips-badge {
       position: absolute;
       width: clamp(34px, 9.5vw, 42px);
       height: clamp(34px, 9.5vw, 42px);
       margin: 0;
-      z-index: 10;
       opacity: 0;
       /* Anchor on the zone's bottom-right cell corner. */
       transform: translate(-30%, -30%) scale(0.4);
@@ -1979,7 +1990,9 @@
       const set = new Set(cells.map(([r, c]) => `${r},${c}`));
       const has = (r, c) => set.has(`${r},${c}`);
       const cornerR = Math.min(11, cellSize * 0.2);
-      const inset = Math.max(1.5, gap * 0.5);
+      // Pull each zone stroke onto its own cell edge so neighbors get a clear gutter
+      // (Hard Pips: parallel dashes with beige between — never coincident).
+      const inset = Math.max(2.5, gap * 0.78);
 
       // Directed unit-grid edges on the step lattice (cell occupies [c,r]–[c+1,r+1]).
       // Walk is clockwise so interior is to the right.
@@ -2165,6 +2178,10 @@
       }
       board.appendChild(svg);
 
+      const badgeLayer = document.createElement('div');
+      badgeLayer.className = 'pips-badge-layer';
+      board.appendChild(badgeLayer);
+
       const badges = [];
       let badgeId = 0;
       for (const zone of PIPS_BOARD_ZONES) {
@@ -2189,7 +2206,7 @@
           </svg>
           <div class="pips-badge-label">${zone.badge}</div>
         `;
-        board.appendChild(badge);
+        badgeLayer.appendChild(badge);
         badges.push(badge);
       }
 
