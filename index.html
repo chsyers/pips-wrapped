@@ -1566,8 +1566,8 @@
       height: clamp(34px, 9.5vw, 42px);
       margin: 0;
       opacity: 0;
-      /* Anchor on the zone's bottom-right cell corner. */
-      transform: translate(-30%, -30%) scale(0.4);
+      /* Centered on the zone's bottom-right cell corner. */
+      transform: translate(-50%, -50%) scale(0.4);
       filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
     }
 
@@ -1983,19 +1983,16 @@
       };
     }
 
-    // Continuous dashed perimeter around a zone. Inset so neighboring zones
-    // get parallel strokes with a gutter between them (no overlapping dashes).
+    // Dashed perimeter on the visual cell faces of a zone.
+    // Topology is traced on the unit grid (reliable closed loops), then each
+    // unit edge is mapped onto the matching cell edge so strokes line up with
+    // the tiles. Gutters between neighboring zones stay empty (no overlap).
     function zoneOutlinePath(cells, cellSize, gap) {
       const step = cellSize + gap;
       const set = new Set(cells.map(([r, c]) => `${r},${c}`));
       const has = (r, c) => set.has(`${r},${c}`);
-      const cornerR = Math.min(11, cellSize * 0.2);
-      // Pull each zone stroke onto its own cell edge so neighbors get a clear gutter
-      // (Hard Pips: parallel dashes with beige between — never coincident).
-      const inset = Math.max(2.5, gap * 0.78);
+      const cornerR = Math.min(12, cellSize * 0.22);
 
-      // Directed unit-grid edges on the step lattice (cell occupies [c,r]–[c+1,r+1]).
-      // Walk is clockwise so interior is to the right.
       const edges = [];
       for (const [r, c] of cells) {
         if (!has(r - 1, c)) edges.push([c, r, c + 1, r]);
@@ -2014,7 +2011,7 @@
         byStart.get(k).push(i);
       });
 
-      const loops = [];
+      const unitLoops = [];
       while (unused.size) {
         let idx = unused.values().next().value;
         unused.delete(idx);
@@ -2034,48 +2031,59 @@
           pts.push([cx, cy]);
           if (cx === x0 && cy === y0) break;
         }
-        if (pts.length > 2) loops.push(pts);
+        if (pts.length > 2) unitLoops.push(pts);
       }
 
-      const toPx = (x, y) => [x * step, y * step];
-
-      return loops.map(rawPts => {
-        let pts = rawPts;
-        if (pts.length > 1) {
-          const a = pts[0];
-          const b = pts[pts.length - 1];
-          if (a[0] === b[0] && a[1] === b[1]) pts = pts.slice(0, -1);
+      function unitEdgeToPx(ax, ay, bx, by) {
+        if (ay === by && bx === ax + 1) {
+          const c = ax;
+          const r = ay;
+          return [[c * step, r * step], [c * step + cellSize, r * step]];
         }
-        if (pts.length < 3) return '';
-        const n = pts.length;
-        const px = pts.map(([x, y]) => toPx(x, y));
+        if (ax === bx && by === ay + 1) {
+          const c = ax - 1;
+          const r = ay;
+          return [[c * step + cellSize, r * step], [c * step + cellSize, r * step + cellSize]];
+        }
+        if (ay === by && bx === ax - 1) {
+          const c = bx;
+          const r = ay - 1;
+          return [[c * step + cellSize, r * step + cellSize], [c * step, r * step + cellSize]];
+        }
+        if (ax === bx && by === ay - 1) {
+          const c = ax;
+          const r = by;
+          return [[c * step, r * step + cellSize], [c * step, r * step]];
+        }
+        return null;
+      }
 
-        // Inset each vertex toward the zone interior so adjacent zones don't share a stroke.
-        const insetPx = [];
+      return unitLoops.map(upts => {
+        const px = [];
+        for (let i = 0; i < upts.length - 1; i++) {
+          const a = upts[i];
+          const b = upts[i + 1];
+          const seg = unitEdgeToPx(a[0], a[1], b[0], b[1]);
+          if (!seg) continue;
+          if (!px.length) px.push(seg[0]);
+          else {
+            const last = px[px.length - 1];
+            if (last[0] !== seg[0][0] || last[1] !== seg[0][1]) px.push(seg[0]);
+          }
+          px.push(seg[1]);
+        }
+        if (px.length > 1) {
+          const a = px[0];
+          const b = px[px.length - 1];
+          if (a[0] === b[0] && a[1] === b[1]) px.pop();
+        }
+        if (px.length < 3) return '';
+        const n = px.length;
+        let d = '';
         for (let i = 0; i < n; i++) {
           const prev = px[(i - 1 + n) % n];
           const cur = px[i];
           const next = px[(i + 1) % n];
-          const ix = Math.sign(cur[0] - prev[0]);
-          const iy = Math.sign(cur[1] - prev[1]);
-          const ox = Math.sign(next[0] - cur[0]);
-          const oy = Math.sign(next[1] - cur[1]);
-          // Clockwise walk → inward is 90° CCW of the edge direction.
-          const inx = -iy;
-          const iny = ix;
-          const onx = -oy;
-          const ony = ox;
-          insetPx.push([
-            cur[0] + (inx + onx) * inset,
-            cur[1] + (iny + ony) * inset,
-          ]);
-        }
-
-        let d = '';
-        for (let i = 0; i < n; i++) {
-          const prev = insetPx[(i - 1 + n) % n];
-          const cur = insetPx[i];
-          const next = insetPx[(i + 1) % n];
           const vx1 = cur[0] - prev[0];
           const vy1 = cur[1] - prev[1];
           const vx2 = next[0] - cur[0];
@@ -2156,10 +2164,9 @@
       svg.classList.add('pips-board-outlines');
       const boardW = PIPS_BOARD_COLS * cell + (PIPS_BOARD_COLS - 1) * gap;
       const boardH = PIPS_BOARD_ROWS * cell + (PIPS_BOARD_ROWS - 1) * gap;
-      // Step-lattice outlines extend one gap past the last cell into the gutter.
-      svg.setAttribute('viewBox', `0 0 ${boardW + gap} ${boardH + gap}`);
-      svg.setAttribute('width', String(boardW + gap));
-      svg.setAttribute('height', String(boardH + gap));
+      svg.setAttribute('viewBox', `0 0 ${boardW} ${boardH}`);
+      svg.setAttribute('width', String(boardW));
+      svg.setAttribute('height', String(boardH));
       const outlineNodes = [];
       for (const zone of PIPS_BOARD_ZONES) {
         const d = zoneOutlinePath(zone.cells, cell, gap);
@@ -2168,8 +2175,8 @@
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', zone.dash);
-        path.setAttribute('stroke-width', String(Math.max(2.4, cell * 0.045)));
-        path.setAttribute('stroke-dasharray', `${Math.max(5, cell * 0.1)} ${Math.max(4, cell * 0.08)}`);
+        path.setAttribute('stroke-width', String(Math.max(2.6, cell * 0.05)));
+        path.setAttribute('stroke-dasharray', `${Math.max(5.5, cell * 0.11)} ${Math.max(4.5, cell * 0.09)}`);
         path.setAttribute('stroke-linejoin', 'round');
         path.setAttribute('stroke-linecap', 'round');
         path.style.opacity = '0';
@@ -2236,9 +2243,9 @@
       ));
       const badgeAnims = badges.map((el, i) => el.animate(
         [
-          { opacity: 0, transform: 'translate(-30%, -30%) scale(0.3)' },
-          { opacity: 1, transform: 'translate(-30%, -30%) scale(1.08)', offset: 0.72 },
-          { opacity: 1, transform: 'translate(-30%, -30%) scale(1)' },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(0.3)' },
+          { opacity: 1, transform: 'translate(-50%, -50%) scale(1.08)', offset: 0.72 },
+          { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
         ],
         {
           duration: 300,
