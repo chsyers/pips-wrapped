@@ -655,6 +655,7 @@
       align-items: center;
       text-align: center;
       overflow: hidden;
+      min-height: 0;
     }
 
     .triple-stage {
@@ -786,7 +787,9 @@
 
     .triple-list {
       width: 100%;
-      margin-top: 16px;
+      flex: 1 1 auto;
+      min-height: 0;
+      margin-top: 12px;
       margin-bottom: 4px;
       background: rgba(0, 0, 0, 0.42);
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -795,8 +798,9 @@
       opacity: 0;
       transform: translateY(12px);
       transition: opacity 0.4s ease, transform 0.4s ease;
-      max-height: 260px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
@@ -810,8 +814,8 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 6px;
-      padding: 10px 4px;
+      gap: 4px;
+      padding: 8px 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       text-align: left;
       opacity: 0;
@@ -839,7 +843,7 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 8px;
     }
 
     .triple-day-lines li {
@@ -847,7 +851,17 @@
       font-weight: 650;
       opacity: 0.9;
       font-variant-numeric: tabular-nums;
-      line-height: 1.4;
+      line-height: 1.35;
+    }
+
+    .triple-day-lines .pips-line {
+      display: block;
+    }
+
+    .triple-day-lines .time-line {
+      display: block;
+      margin-top: 1px;
+      opacity: 0.95;
     }
 
     /* Collective Cookie Jar */
@@ -2046,16 +2060,21 @@
           : (d.label || '');
         const puzzle = (d.puzzle || '').replace(/^#/, '');
         const pips = puzzle ? `Pips #${puzzle}` : 'Pips';
-        const lines = [];
+        const entries = [];
         const hardTime = d.hard_time || d.time;
-        if (hardTime) lines.push(`- ${pips} Hard 🔴 - ${hardTime} 🍪`);
-        if (d.medium_time) lines.push(`- ${pips} Medium 🟡 - ${d.medium_time} 🍪`);
-        if (d.easy_time) lines.push(`- ${pips} Easy 🟢 - ${d.easy_time} 🍪`);
+        if (hardTime) entries.push({ label: `${pips} Hard 🔴`, time: hardTime });
+        if (d.medium_time) entries.push({ label: `${pips} Medium 🟡`, time: d.medium_time });
+        if (d.easy_time) entries.push({ label: `${pips} Easy 🟢`, time: d.easy_time });
         return `
           <div class="triple-day">
             <span class="when">${when}</span>
             <ul class="triple-day-lines">
-              ${lines.map(line => `<li>${line}</li>`).join('')}
+              ${entries.map(e => `
+                <li>
+                  <span class="pips-line">${e.label}</span>
+                  <span class="time-line">${e.time} 🍪</span>
+                </li>
+              `).join('')}
             </ul>
           </div>
         `;
