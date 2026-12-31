@@ -1492,24 +1492,28 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 10px;
     }
 
     .pips-board-stage {
       position: relative;
-      width: min(100%, 320px);
-      filter: drop-shadow(0 10px 28px rgba(40, 30, 50, 0.18));
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .pips-board {
-      --cell: clamp(42px, 12vw, 54px);
-      --gap: 4px;
+      --cols: 6;
+      --rows: 8;
+      --gap: 3px;
+      --cell: 48px;
       position: relative;
       display: grid;
-      grid-template-columns: repeat(5, var(--cell));
-      grid-template-rows: repeat(6, var(--cell));
+      grid-template-columns: repeat(var(--cols), var(--cell));
+      grid-template-rows: repeat(var(--rows), var(--cell));
       gap: var(--gap);
-      margin: 0 auto;
     }
 
     .pips-cell {
@@ -1517,24 +1521,18 @@
       border: 1.6px dashed var(--dash);
       background: var(--fill);
       opacity: 0;
-      transform: scale(0.6);
+      transform: scale(0.7);
       box-sizing: border-box;
-    }
-
-    .pips-hole {
-      border-radius: 10px;
-      background: transparent;
-      border: 1.5px solid rgba(0, 0, 0, 0.06);
     }
 
     .pips-badge {
       position: absolute;
-      width: 30px;
-      height: 30px;
-      margin: -15px 0 0 -15px;
+      width: clamp(28px, 8vw, 36px);
+      height: clamp(28px, 8vw, 36px);
+      margin: 0;
       z-index: 5;
       opacity: 0;
-      transform: rotate(45deg) scale(0.4);
+      transform: translate(-50%, -50%) rotate(45deg) scale(0.4);
     }
 
     .pips-badge-face {
@@ -1545,44 +1543,12 @@
       color: #fff;
       display: grid;
       place-items: center;
-      font-size: 12px;
+      font-size: clamp(11px, 3.2vw, 14px);
       font-weight: 800;
       letter-spacing: -0.02em;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
       transform: rotate(-45deg);
       line-height: 1;
-    }
-
-    .pips-badge.solved .pips-badge-face {
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 10px rgba(0, 0, 0, 0.25);
-    }
-
-    .pips-board-domino {
-      position: absolute;
-      z-index: 4;
-      opacity: 0;
-      pointer-events: none;
-      transform-origin: center center;
-    }
-
-    .pips-board-domino .pip-domino {
-      position: relative;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      border-width: 3px;
-      border-radius: 10px;
-      box-shadow:
-        inset -2px -3px 0 rgba(55, 52, 48, 0.12),
-        inset 1px 1px 0 rgba(255, 255, 255, 0.65),
-        1px 2px 4px rgba(0, 0, 0, 0.16);
-    }
-
-    .pips-board-domino .pip-dot {
-      width: 7px;
-      height: 7px;
-      margin: -3.5px 0 0 -3.5px;
     }
 
     #domino-fx.cookie-mode {
@@ -1902,29 +1868,24 @@
       onDone?.();
     }
 
-    // Approximate Hard-style Pips board: colored regions + condition diamonds.
+    // Full-screen Hard-style board: colored regions + constraint diamonds only.
+    const PIPS_BOARD_COLS = 6;
+    const PIPS_BOARD_ROWS = 8;
     const PIPS_BOARD_ZONES = [
-      { id: 'eq', fill: '#d7c7ef', dash: '#7d5fb3', badge: '=', badgeColor: '#6b4aa8', cells: [[0,1],[0,2],[1,1]], badgeAt: [0,1] },
-      { id: 'gt', fill: '#f3b7d6', dash: '#c44f8c', badge: '>10', badgeColor: '#c23a7d', cells: [[0,3],[1,3],[2,3],[3,3]], badgeAt: [0,3] },
-      { id: 'lt', fill: '#9fd6e2', dash: '#2f8f9e', badge: '<5', badgeColor: '#1f8a9a', cells: [[2,4],[3,4]], badgeAt: [2,4] },
-      { id: 'n3', fill: '#f0b57a', dash: '#c56a28', badge: '3', badgeColor: '#c45d1f', cells: [[4,3],[4,4],[5,3],[5,4]], badgeAt: [5,4] },
-      { id: 'neq', fill: '#c9c57a', dash: '#7d7a32', badge: '≠', badgeColor: '#6d6a28', cells: [[4,0],[5,0],[5,1]], badgeAt: [5,0] },
-      { id: 'blank', fill: '#e8d6b0', dash: '#b89860', badge: '', badgeColor: '#a8844a', cells: [[4,1]], badgeAt: [4,1] },
-      { id: 'n16', fill: '#8fa3bc', dash: '#3f5570', badge: '16', badgeColor: '#35506c', cells: [[1,0],[2,0],[2,1]], badgeAt: [2,0] },
-    ];
-
-    // Domino placements covering every board cell exactly once.
-    const PIPS_BOARD_DOMINOES = [
-      { a: [0,1], b: [0,2], faces: [3,3] },       // = region
-      { a: [1,0], b: [1,1], faces: [5,5] },
-      { a: [2,0], b: [2,1], faces: [6,4] },       // sum toward 16
-      { a: [0,3], b: [1,3], faces: [6,5] },       // >10 strip
-      { a: [2,3], b: [3,3], faces: [4,2] },
-      { a: [2,4], b: [3,4], faces: [1,2] },       // <5
-      { a: [4,0], b: [5,0], faces: [2,6] },       // ≠
-      { a: [5,1], b: [4,1], faces: [0,4] },
-      { a: [4,3], b: [4,4], faces: [1,1] },       // toward 3
-      { a: [5,3], b: [5,4], faces: [0,1] },
+      { fill: '#d7c7ef', dash: '#7d5fb3', badge: '=', badgeColor: '#6b4aa8', cells: [[0,0],[0,1],[1,0]], badgeAt: [0,0] },
+      { fill: '#f3b7d6', dash: '#c44f8c', badge: '>10', badgeColor: '#c23a7d', cells: [[0,2],[0,3],[0,4],[1,3]], badgeAt: [0,3] },
+      { fill: '#9fd6e2', dash: '#2f8f9e', badge: '<5', badgeColor: '#1f8a9a', cells: [[0,5],[1,5],[2,5]], badgeAt: [0,5] },
+      { fill: '#8fa3bc', dash: '#3f5570', badge: '16', badgeColor: '#35506c', cells: [[1,1],[2,0],[2,1],[3,0]], badgeAt: [2,0] },
+      { fill: '#e8d6b0', dash: '#b89860', badge: '', badgeColor: '#a8844a', cells: [[1,2],[2,2],[2,3]], badgeAt: [1,2] },
+      { fill: '#f0b57a', dash: '#c56a28', badge: '3', badgeColor: '#c45d1f', cells: [[1,4],[2,4],[3,4],[3,5]], badgeAt: [3,5] },
+      { fill: '#c9c57a', dash: '#7d7a32', badge: '≠', badgeColor: '#6d6a28', cells: [[3,1],[3,2],[4,1]], badgeAt: [3,1] },
+      { fill: '#d4a8c4', dash: '#9a4f7a', badge: '=', badgeColor: '#8a3a6a', cells: [[3,3],[4,2],[4,3],[4,4]], badgeAt: [4,3] },
+      { fill: '#8fc9b0', dash: '#3f8a6a', badge: '<8', badgeColor: '#2f7a5a', cells: [[4,0],[5,0],[5,1],[6,0]], badgeAt: [5,0] },
+      { fill: '#b8c4e8', dash: '#5a6aaa', badge: '12', badgeColor: '#4a5a9a', cells: [[4,5],[5,4],[5,5],[6,5]], badgeAt: [5,5] },
+      { fill: '#e8c49a', dash: '#b07a40', badge: '≠', badgeColor: '#9a6a30', cells: [[5,2],[5,3],[6,2]], badgeAt: [5,2] },
+      { fill: '#c9a8e0', dash: '#7a5098', badge: '>6', badgeColor: '#6a4088', cells: [[6,1],[6,3],[7,1],[7,2],[7,3]], badgeAt: [7,2] },
+      { fill: '#f0a8a0', dash: '#c06058', badge: '5', badgeColor: '#b05048', cells: [[6,4],[7,4],[7,5]], badgeAt: [7,5] },
+      { fill: '#a8d4c8', dash: '#4a9888', badge: '', badgeColor: '#3a8878', cells: [[7,0]], badgeAt: [7,0] },
     ];
 
     function boardCellCenter(r, c, cell, gap) {
@@ -1949,72 +1910,74 @@
       stage.className = 'pips-board-stage';
       const board = document.createElement('div');
       board.className = 'pips-board';
+      board.style.setProperty('--cols', String(PIPS_BOARD_COLS));
+      board.style.setProperty('--rows', String(PIPS_BOARD_ROWS));
+
+      const pad = 20;
+      const gap = 3;
+      const availW = Math.max(200, (storyEl.clientWidth || 390) - pad * 2);
+      const availH = Math.max(280, (storyEl.clientHeight || 700) - pad * 2);
+      const cell = Math.floor(Math.min(
+        (availW - gap * (PIPS_BOARD_COLS - 1)) / PIPS_BOARD_COLS,
+        (availH - gap * (PIPS_BOARD_ROWS - 1)) / PIPS_BOARD_ROWS,
+      ));
+      board.style.setProperty('--cell', `${cell}px`);
+      board.style.setProperty('--gap', `${gap}px`);
+
       stage.appendChild(board);
       dominoFxEl.appendChild(stage);
 
-      const cellMap = new Map();
+      const cellNodes = [];
       for (const zone of PIPS_BOARD_ZONES) {
         for (const [r, c] of zone.cells) {
-          const cell = document.createElement('div');
-          cell.className = 'pips-cell';
-          cell.style.gridRow = String(r + 1);
-          cell.style.gridColumn = String(c + 1);
-          cell.style.setProperty('--fill', zone.fill);
-          cell.style.setProperty('--dash', zone.dash);
-          board.appendChild(cell);
-          cellMap.set(`${r},${c}`, cell);
+          const el = document.createElement('div');
+          el.className = 'pips-cell';
+          el.style.gridRow = String(r + 1);
+          el.style.gridColumn = String(c + 1);
+          el.style.setProperty('--fill', zone.fill);
+          el.style.setProperty('--dash', zone.dash);
+          board.appendChild(el);
+          cellNodes.push(el);
         }
       }
-
-      const hole = document.createElement('div');
-      hole.className = 'pips-hole';
-      hole.style.gridRow = '3';
-      hole.style.gridColumn = '3';
-      board.appendChild(hole);
-
-      // Force layout so --cell resolves before badge/domino math.
-      void board.offsetWidth;
-      const cellSize = parseFloat(getComputedStyle(board).getPropertyValue('--cell')) || 48;
-      const gapSize = parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 4;
 
       const badges = [];
       for (const zone of PIPS_BOARD_ZONES) {
         if (!zone.badge) continue;
         const [br, bc] = zone.badgeAt;
-        const pt = boardCellCenter(br, bc, cellSize, gapSize);
+        const pt = boardCellCenter(br, bc, cell, gap);
         const badge = document.createElement('div');
         badge.className = 'pips-badge';
         badge.style.left = `${pt.x}px`;
-        badge.style.top = `${pt.y - cellSize * 0.42}px`;
+        badge.style.top = `${pt.y - cell * 0.38}px`;
         badge.style.setProperty('--badge', zone.badgeColor);
         badge.innerHTML = `<div class="pips-badge-face">${zone.badge}</div>`;
         board.appendChild(badge);
         badges.push(badge);
       }
 
-      const cellNodes = [...cellMap.values()];
       const cellAnims = cellNodes.map((el, i) => el.animate(
         [
-          { opacity: 0, transform: 'scale(0.55)' },
+          { opacity: 0, transform: 'scale(0.65)' },
           { opacity: 1, transform: 'scale(1)' },
         ],
         {
-          duration: 280,
-          delay: 40 + i * 28,
-          easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.1)',
+          duration: 260,
+          delay: 30 + i * 16,
+          easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.05)',
           fill: 'forwards',
         }
       ));
       const badgeAnims = badges.map((el, i) => el.animate(
         [
-          { opacity: 0, transform: 'rotate(45deg) scale(0.3)' },
-          { opacity: 1, transform: 'rotate(45deg) scale(1.12)', offset: 0.7 },
-          { opacity: 1, transform: 'rotate(45deg) scale(1)' },
+          { opacity: 0, transform: 'translate(-50%, -50%) rotate(45deg) scale(0.3)' },
+          { opacity: 1, transform: 'translate(-50%, -50%) rotate(45deg) scale(1.1)', offset: 0.72 },
+          { opacity: 1, transform: 'translate(-50%, -50%) rotate(45deg) scale(1)' },
         ],
         {
-          duration: 320,
-          delay: 220 + i * 55,
-          easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.2)',
+          duration: 300,
+          delay: 180 + i * 40,
+          easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.15)',
           fill: 'forwards',
         }
       ));
@@ -2025,103 +1988,16 @@
       ]);
 
       onCovered?.();
-
-      const placed = [];
-      for (const [i, d] of PIPS_BOARD_DOMINOES.entries()) {
-        const p1 = boardCellCenter(d.a[0], d.a[1], cellSize, gapSize);
-        const p2 = boardCellCenter(d.b[0], d.b[1], cellSize, gapSize);
-        const horizontal = d.a[0] === d.b[0];
-        const wrap = document.createElement('div');
-        wrap.className = 'pips-board-domino';
-        const pad = 3;
-        if (horizontal) {
-          wrap.style.width = `${cellSize * 2 + gapSize - pad * 2}px`;
-          wrap.style.height = `${cellSize - pad * 2}px`;
-          wrap.style.left = `${Math.min(p1.x, p2.x) - cellSize / 2 + pad}px`;
-          wrap.style.top = `${p1.y - cellSize / 2 + pad}px`;
-        } else {
-          wrap.style.width = `${cellSize - pad * 2}px`;
-          wrap.style.height = `${cellSize * 2 + gapSize - pad * 2}px`;
-          wrap.style.left = `${p1.x - cellSize / 2 + pad}px`;
-          wrap.style.top = `${Math.min(p1.y, p2.y) - cellSize / 2 + pad}px`;
-        }
-        const tile = makePipDomino(d.faces[0], d.faces[1]);
-        if (horizontal) tile.style.transform = 'rotate(90deg)';
-        // When rotated 90°, swap visual box so pips still fill the wrap.
-        if (horizontal) {
-          tile.style.width = wrap.style.height;
-          tile.style.height = wrap.style.width;
-          tile.style.marginLeft = `calc((${wrap.style.width} - ${wrap.style.height}) / 2)`;
-          tile.style.marginTop = `calc((${wrap.style.height} - ${wrap.style.width}) / 2)`;
-        }
-        wrap.appendChild(tile);
-        board.appendChild(wrap);
-        placed.push(wrap);
-
-        wrap.animate(
-          [
-            { opacity: 0, transform: 'translateY(-28px) scale(0.85)' },
-            { opacity: 1, transform: 'translateY(0) scale(1)' },
-          ],
-          {
-            duration: 340,
-            delay: i * 70,
-            easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.1)',
-            fill: 'forwards',
-          }
-        );
-      }
-
-      await new Promise(r => setTimeout(r, 70 * PIPS_BOARD_DOMINOES.length + 380));
-
-      badges.forEach((b, i) => {
-        b.classList.add('solved');
-        b.animate(
-          [
-            { transform: 'rotate(45deg) scale(1)' },
-            { transform: 'rotate(45deg) scale(1.18)' },
-            { transform: 'rotate(45deg) scale(1)' },
-          ],
-          { duration: 320, delay: i * 40, easing: 'ease-out' }
-        );
-      });
       await new Promise(r => setTimeout(r, 420));
 
-      const scatter = [
-        ...cellNodes,
-        ...badges,
-        ...placed,
-        hole,
-      ].map((el, i) => {
-        const dx = (Math.random() - 0.5) * 240;
-        const dy = 80 + Math.random() * 220;
-        const rot = (Math.random() - 0.5) * 80;
-        return el.animate(
-          [
-            { opacity: 1, transform: getComputedStyle(el).transform === 'none' ? 'translate(0,0) scale(1)' : getComputedStyle(el).transform },
-            { opacity: 0, transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.85)` },
-          ],
-          {
-            duration: 520 + Math.random() * 220,
-            delay: Math.random() * 120,
-            easing: 'cubic-bezier(0.4, 0.05, 0.7, 1)',
-            fill: 'forwards',
-          }
-        );
-      });
-
-      const bgFade = dominoFxEl.animate(
+      const fade = dominoFxEl.animate(
         [
-          { backgroundColor: '#f7f4ef' },
-          { backgroundColor: 'rgba(247, 244, 239, 0)' },
+          { opacity: 1 },
+          { opacity: 0 },
         ],
-        { duration: 420, delay: 160, fill: 'forwards' }
+        { duration: 480, easing: 'ease', fill: 'forwards' }
       );
-
-      await Promise.all([
-        ...scatter.map(a => a.finished.catch(() => {})),
-        bgFade.finished.catch(() => {}),
-      ]);
+      await fade.finished.catch(() => {});
       clearDominoFx();
       onDone?.();
     }
