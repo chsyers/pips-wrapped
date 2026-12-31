@@ -678,11 +678,20 @@
       min-height: 0;
     }
 
-    .triple-stage {
+    /* Full-story FX layer (same coverage idea as the cookie-jar flood). */
+    #triple-fx {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      z-index: 18;
       pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    #triple-fx.on {
+      opacity: 1;
+      visibility: visible;
     }
 
     .triple-cookies {
@@ -697,7 +706,7 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      font-size: clamp(52px, 14vw, 78px);
+      font-size: clamp(72px, 20vw, 96px);
       line-height: 1;
       margin-left: -0.5em;
       margin-top: -0.5em;
@@ -762,6 +771,7 @@
       height: 100%;
       pointer-events: none;
       z-index: 3;
+      display: block;
     }
 
     .triple-slide > .kicker,
@@ -1768,6 +1778,19 @@
     let contribRaf = null;
     let tripleRaf = null;
     let tripleTimers = [];
+    let tripleFxEl = null;
+
+    function clearTripleFx() {
+      if (tripleRaf) {
+        cancelAnimationFrame(tripleRaf);
+        tripleRaf = null;
+      }
+      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      if (tripleFxEl) {
+        tripleFxEl.classList.remove('on');
+        tripleFxEl.innerHTML = '';
+      }
+    }
     let dominoFxPlaying = false;
     const dominoFxEl = document.getElementById('domino-fx');
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2851,13 +2874,23 @@
 
     function initTripleSlide() {
       const root = document.getElementById('triple-root');
-      if (!root) return;
+      if (!root || !storyEl) return;
 
-      if (tripleRaf) {
-        cancelAnimationFrame(tripleRaf);
-        tripleRaf = null;
+      clearTripleFx();
+      if (!tripleFxEl) {
+        tripleFxEl = document.createElement('div');
+        tripleFxEl.id = 'triple-fx';
+        tripleFxEl.setAttribute('aria-hidden', 'true');
+        storyEl.appendChild(tripleFxEl);
       }
-      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      tripleFxEl.innerHTML = '';
+      const cookieLayer = document.createElement('div');
+      cookieLayer.className = 'triple-cookies';
+      const canvas = document.createElement('canvas');
+      canvas.className = 'triple-confetti';
+      tripleFxEl.appendChild(cookieLayer);
+      tripleFxEl.appendChild(canvas);
+      tripleFxEl.classList.add('on');
 
       const count = Number(root.dataset.count) || 0;
       let days = [];
@@ -2867,13 +2900,10 @@
         days = [];
       }
 
-      const cookieLayer = document.getElementById('triple-cookies');
       const kicker = root.querySelector('.kicker');
       const headline = document.getElementById('triple-headline');
       const sub = document.getElementById('triple-sub');
       const list = document.getElementById('triple-list');
-      const canvas = document.getElementById('triple-confetti');
-      const stage = root.querySelector('.triple-stage');
 
       list.innerHTML = days.map(d => {
         const when = d.date
@@ -2909,37 +2939,38 @@
         { kind: 'medium', emoji: '🟡🍪' },
         { kind: 'hard', emoji: '🔴🍪' },
       ];
-      const COPIES = 40;
-      const stageRect = root.getBoundingClientRect();
-      const fieldW = Math.max(stageRect.width, 280);
-      const fieldH = Math.max(stageRect.height, 480);
-      cookieLayer.innerHTML = '';
+      // Pack the full story frame like the cookie-jar flood.
+      const fieldW = Math.max(storyEl.clientWidth || 390, 280);
+      const fieldH = Math.max(storyEl.clientHeight || 700, 480);
+      const step = 56;
+      const cols = Math.ceil(fieldW / step) + 2;
+      const rows = Math.ceil(fieldH / step) + 2;
       const cookies = [];
-      for (let i = 0; i < COPIES; i++) {
-        for (const k of kinds) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const k = kinds[Math.floor(Math.random() * kinds.length)];
           const el = document.createElement('span');
           el.className = 'triple-cookie';
           el.dataset.kind = k.kind;
           el.textContent = k.emoji;
-          // Fill the full slide area
-          const ox = (Math.random() - 0.5) * fieldW * 0.95;
-          const oy = (Math.random() - 0.5) * fieldH * 0.92;
+          const ox = (c + 0.5) * step - fieldW / 2 + (Math.random() - 0.5) * 18;
+          const oy = (r + 0.5) * step - fieldH / 2 + (Math.random() - 0.5) * 18;
           const or = (Math.random() - 0.5) * 56;
+          const size = 0.85 + Math.random() * 0.35;
           el.style.setProperty('--ox', `${ox.toFixed(1)}px`);
           el.style.setProperty('--oy', `${oy.toFixed(1)}px`);
           el.style.setProperty('--or', `${or.toFixed(1)}deg`);
-          el.style.zIndex = String(10 + Math.floor(Math.random() * 20));
-          // Blast farther so motion fills the screen
+          el.style.fontSize = `${Math.round((window.innerWidth < 500 ? 72 : 88) * size)}px`;
+          el.style.zIndex = String(10 + ((r + c) % 20));
           const angle = Math.random() * Math.PI * 2;
-          const dist = Math.max(fieldW, fieldH) * (0.35 + Math.random() * 0.55);
+          const dist = Math.max(fieldW, fieldH) * (0.45 + Math.random() * 0.7);
           el.style.setProperty('--ex', `${(Math.cos(angle) * dist).toFixed(1)}px`);
           el.style.setProperty('--ey', `${(Math.sin(angle) * dist).toFixed(1)}px`);
-          el.style.setProperty('--er', `${((Math.random() - 0.5) * 260).toFixed(1)}deg`);
+          el.style.setProperty('--er', `${((Math.random() - 0.5) * 280).toFixed(1)}deg`);
           cookieLayer.appendChild(el);
           cookies.push(el);
         }
       }
-      // Shuffle so pop order mixes colors
       for (let i = cookies.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cookies[i], cookies[j]] = [cookies[j], cookies[i]];
@@ -2952,32 +2983,31 @@
       };
 
       function sizeCanvas() {
-        const rect = root.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        canvas.style.width = `${rect.width}px`;
-        canvas.style.height = `${rect.height}px`;
-        return canvas.getContext('2d');
+        canvas.width = Math.max(1, Math.floor(fieldW * dpr));
+        canvas.height = Math.max(1, Math.floor(fieldH * dpr));
+        canvas.style.width = `${fieldW}px`;
+        canvas.style.height = `${fieldH}px`;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return ctx;
       }
 
       function burstConfetti() {
         const ctx = sizeCanvas();
-        const w = canvas.width;
-        const h = canvas.height;
+        const w = fieldW;
+        const h = fieldH;
         const colors = ['#5ecf7a', '#f5c542', '#ff6b6b', '#fff', '#ffd27a', '#c9a0ff'];
-        const parts = Array.from({ length: 280 }, () => {
+        const parts = Array.from({ length: 360 }, () => {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 2.2 + Math.random() * 5.8;
+          const speed = 2.4 + Math.random() * 6.2;
           return {
-            x: w * (0.1 + Math.random() * 0.8),
-            y: h * (0.15 + Math.random() * 0.5),
+            x: w * Math.random(),
+            y: h * Math.random(),
             vx: Math.cos(angle) * speed * (0.55 + Math.random()),
-            vy: Math.sin(angle) * speed - 2.8,
-            g: 0.028 + Math.random() * 0.025,
-            size: 14 + Math.random() * 22,
-            rot: Math.random() * Math.PI,
-            vr: (Math.random() - 0.5) * 0.16,
+            vy: Math.sin(angle) * speed - 3.2,
+            g: 0.03 + Math.random() * 0.03,
+            size: 10 + Math.random() * 18,
             color: colors[Math.floor(Math.random() * colors.length)],
             life: 1,
           };
@@ -2993,18 +3023,16 @@
             p.vy += p.g;
             p.x += p.vx;
             p.y += p.vy;
-            p.rot += p.vr;
             p.life = Math.max(0, 1 - t / lifeSec);
             if (p.life <= 0 || p.y > h + 40) continue;
             alive = true;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
+            ctx.beginPath();
             ctx.globalAlpha = p.life;
             ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-            ctx.restore();
+            ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
           }
+          ctx.globalAlpha = 1;
           if (alive) {
             tripleRaf = requestAnimationFrame(frame);
           } else {
@@ -3015,14 +3043,12 @@
         tripleRaf = requestAnimationFrame(frame);
       }
 
-      // Flood the screen quickly
-      const popStagger = 6;
+      const popStagger = 4;
       cookies.forEach((c, i) => {
-        later(() => c.classList.add('pop'), 40 + i * popStagger);
+        later(() => c.classList.add('pop'), 30 + i * popStagger);
       });
 
-      // Explode once the field is packed
-      const pileDone = 40 + cookies.length * popStagger + 450;
+      const pileDone = 30 + cookies.length * popStagger + 420;
       later(() => {
         cookies.forEach(c => {
           c.classList.remove('pop');
@@ -3032,7 +3058,6 @@
         burstConfetti();
       }, pileDone);
 
-      // Reveal copy + list after the blast
       later(() => {
         if (kicker) kicker.classList.add('show');
         headline.classList.add('show');
@@ -3251,10 +3276,6 @@
               data-count="${tripleDays.length}"
               data-days='${JSON.stringify(tripleDays).replace(/'/g, "&#39;")}'>
               <div class="kicker">Rare Achievement</div>
-              <div class="triple-stage">
-                <div class="triple-cookies" id="triple-cookies" aria-hidden="true"></div>
-                <canvas class="triple-confetti" id="triple-confetti"></canvas>
-              </div>
               <div class="triple-headline" id="triple-headline">0</div>
               <div class="triple-sub" id="triple-sub">Triple Cookie${tripleDays.length === 1 ? '' : 's'}</div>
               <div class="triple-list" id="triple-list"></div>
@@ -3298,11 +3319,7 @@
         cancelAnimationFrame(cookieJarRaf);
         cookieJarRaf = null;
       }
-      if (tripleRaf) {
-        cancelAnimationFrame(tripleRaf);
-        tripleRaf = null;
-      }
-      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      clearTripleFx();
 
       const slides = buildSlides(currentPlayer);
       const slide = slides[currentSlide];
@@ -3452,11 +3469,7 @@
         cancelAnimationFrame(contribRaf);
         contribRaf = null;
       }
-      if (tripleRaf) {
-        cancelAnimationFrame(tripleRaf);
-        tripleRaf = null;
-      }
-      while (tripleTimers.length) clearTimeout(tripleTimers.pop());
+      clearTripleFx();
       clearDominoFx();
       storyEl.style.display = 'none';
       collectiveEl.style.display = 'none';
