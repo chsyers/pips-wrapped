@@ -1798,6 +1798,7 @@
         el.getAnimations?.().forEach(a => a.cancel());
       });
       dominoFxEl.classList.remove('on', 'board-mode', 'cookie-mode');
+      dominoFxEl.style.opacity = '';
       dominoFxEl.innerHTML = '';
       dominoFxPlaying = false;
     }
@@ -2049,7 +2050,7 @@
         ...badgeAnims.map(a => a.finished.catch(() => {})),
       ]);
 
-      onCovered?.();
+      // Hold over the current slide — keep the overlay transparent, no slide swap yet.
       await new Promise(r => setTimeout(r, 420));
 
       const fade = dominoFxEl.animate(
@@ -2061,6 +2062,8 @@
       );
       await fade.finished.catch(() => {});
       clearDominoFx();
+      // Only then reveal the next slide.
+      onCovered?.();
       onDone?.();
     }
 
