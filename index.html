@@ -1800,6 +1800,10 @@
       dominoFxEl.classList.remove('on', 'board-mode', 'cookie-mode');
       dominoFxEl.style.opacity = '';
       dominoFxEl.innerHTML = '';
+      if (slideEl) {
+        slideEl.style.opacity = '';
+        slideEl.style.pointerEvents = '';
+      }
       dominoFxPlaying = false;
     }
 
@@ -1952,6 +1956,10 @@
       dominoFxPlaying = true;
       dominoFxEl.innerHTML = '';
       dominoFxEl.classList.add('on', 'board-mode');
+      // Tiles stay translucent over the current slide bg, but hide text/charts
+      // so content can't show through — next slide inserts only after fade-out.
+      slideEl.style.opacity = '0';
+      slideEl.style.pointerEvents = 'none';
 
       const stage = document.createElement('div');
       stage.className = 'pips-board-stage';
@@ -2050,7 +2058,7 @@
         ...badgeAnims.map(a => a.finished.catch(() => {})),
       ]);
 
-      // Hold over the current slide — keep the overlay transparent, no slide swap yet.
+      // Hold over the current slide bg — no next-slide insert yet.
       await new Promise(r => setTimeout(r, 420));
 
       const fade = dominoFxEl.animate(
@@ -2061,9 +2069,12 @@
         { duration: 480, easing: 'ease', fill: 'forwards' }
       );
       await fade.finished.catch(() => {});
-      clearDominoFx();
-      // Only then reveal the next slide.
+      // Swap slide while content is still hidden, then reveal it.
       onCovered?.();
+      clearDominoFx();
+      slideEl.style.animation = 'none';
+      void slideEl.offsetWidth;
+      slideEl.style.animation = 'fadeUp 0.28s ease';
       onDone?.();
     }
 
