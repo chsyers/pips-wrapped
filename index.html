@@ -1586,12 +1586,12 @@
     }
 
     #domino-fx.cookie-mode {
-      background: rgba(40, 22, 14, 0.18);
+      background: transparent;
     }
 
     .fx-cookie {
       position: absolute;
-      font-size: clamp(22px, 6vw, 34px);
+      font-size: clamp(28px, 8vw, 40px);
       line-height: 1;
       will-change: transform, opacity;
       filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
@@ -2139,75 +2139,76 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      const kinds = ['🔴🍪', '🟡🍪', '🟢🍪', '🍪'];
-      const count = 42;
+      const step = 36;
+      const cols = Math.ceil(w / step) + 2;
+      const rows = Math.ceil(h / step) + 2;
       const cookies = [];
 
-      for (let i = 0; i < count; i++) {
-        const el = document.createElement('span');
-        el.className = 'fx-cookie';
-        el.textContent = kinds[i % kinds.length];
-        const x = Math.random() * (w - 36);
-        const landY = 40 + Math.random() * (h * 0.72);
-        const startRot = (Math.random() - 0.5) * 80;
-        const landRot = (Math.random() - 0.5) * 40;
-        el.style.left = `${x}px`;
-        el.style.top = `-60px`;
-        el.style.opacity = '0';
-        el.style.zIndex = String(10 + (i % 12));
-        dominoFxEl.appendChild(el);
-        cookies.push({ el, landY, startRot, landRot, delay: Math.random() * 420 });
+      // Next slide under the flood so seams aren't a tinted void.
+      onCovered?.();
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const el = document.createElement('span');
+          el.className = 'fx-cookie';
+          el.textContent = '🍪';
+          const landX = c * step - step * 0.5 + (Math.random() - 0.5) * 10;
+          const landY = r * step - step * 0.5 + (Math.random() - 0.5) * 10;
+          const startRot = (Math.random() - 0.5) * 90;
+          const landRot = (Math.random() - 0.5) * 50;
+          const size = 0.88 + Math.random() * 0.35;
+          el.style.left = `${landX}px`;
+          el.style.top = `-70px`;
+          el.style.opacity = '0';
+          el.style.fontSize = `${Math.round(34 * size)}px`;
+          el.style.zIndex = String(5 + ((r + c) % 10));
+          dominoFxEl.appendChild(el);
+          cookies.push({
+            el,
+            landY: landY + 70,
+            startRot,
+            landRot,
+            delay: (r * 12 + c * 6) + Math.random() * 80,
+          });
+        }
       }
 
       const fallIn = cookies.map(({ el, landY, startRot, landRot, delay }) => el.animate(
         [
-          { opacity: 0, transform: `translateY(0px) rotate(${startRot}deg) scale(0.7)` },
-          { opacity: 1, transform: `translateY(${landY * 0.55}px) rotate(${startRot * 0.4}deg) scale(1)`, offset: 0.55 },
+          { opacity: 0, transform: `translateY(0px) rotate(${startRot}deg) scale(0.65)` },
+          { opacity: 1, transform: `translateY(${landY * 0.6}px) rotate(${startRot * 0.35}deg) scale(1.05)`, offset: 0.62 },
           { opacity: 1, transform: `translateY(${landY}px) rotate(${landRot}deg) scale(1)` },
         ],
         {
-          duration: 620 + Math.random() * 280,
+          duration: 520 + Math.random() * 220,
           delay,
           easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
           fill: 'forwards',
         }
       ));
 
-      // Swap the underlying slide once the screen is mostly covered.
-      setTimeout(() => { onCovered?.(); }, 520);
       await Promise.all(fallIn.map(a => a.finished.catch(() => {})));
-      await new Promise(r => setTimeout(r, 160));
+      await new Promise(r => setTimeout(r, 140));
 
       const fallOut = cookies.map(({ el, landY, landRot }) => {
-        const dx = (Math.random() - 0.5) * 160;
-        const endRot = landRot + (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 220);
+        const dx = (Math.random() - 0.5) * 180;
+        const endRot = landRot + (Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 240);
         return el.animate(
           [
-            { opacity: 1, transform: `translate(${0}px, ${landY}px) rotate(${landRot}deg) scale(1)` },
-            { opacity: 1, transform: `translate(${dx * 0.35}px, ${landY + h * 0.2}px) rotate(${endRot * 0.45}deg) scale(1)`, offset: 0.4 },
-            { opacity: 0, transform: `translate(${dx}px, ${h + 80}px) rotate(${endRot}deg) scale(0.9)` },
+            { opacity: 1, transform: `translate(0px, ${landY}px) rotate(${landRot}deg) scale(1)` },
+            { opacity: 1, transform: `translate(${dx * 0.3}px, ${landY + h * 0.18}px) rotate(${endRot * 0.4}deg) scale(1)`, offset: 0.35 },
+            { opacity: 0, transform: `translate(${dx}px, ${h + 100}px) rotate(${endRot}deg) scale(0.9)` },
           ],
           {
-            duration: 640 + Math.random() * 320,
-            delay: Math.random() * 220,
+            duration: 600 + Math.random() * 280,
+            delay: Math.random() * 200,
             easing: 'cubic-bezier(0.4, 0.05, 0.75, 1)',
             fill: 'forwards',
           }
         );
       });
 
-      const tintFade = dominoFxEl.animate(
-        [
-          { backgroundColor: 'rgba(40, 22, 14, 0.18)' },
-          { backgroundColor: 'rgba(40, 22, 14, 0)' },
-        ],
-        { duration: 380, delay: 180, fill: 'forwards' }
-      );
-
-      await Promise.all([
-        ...fallOut.map(a => a.finished.catch(() => {})),
-        tintFade.finished.catch(() => {}),
-      ]);
+      await Promise.all(fallOut.map(a => a.finished.catch(() => {})));
       clearDominoFx();
       onDone?.();
     }
