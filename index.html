@@ -1486,6 +1486,118 @@
     @media (prefers-reduced-motion: reduce) {
       #domino-fx { display: none !important; }
     }
+
+    /* Pips board transition (slide 3 → 4) */
+    #domino-fx.board-mode {
+      background: #f7f4ef;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .pips-board-stage {
+      position: relative;
+      width: min(100%, 320px);
+      filter: drop-shadow(0 10px 28px rgba(40, 30, 50, 0.18));
+    }
+
+    .pips-board {
+      --cell: clamp(42px, 12vw, 54px);
+      --gap: 4px;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, var(--cell));
+      grid-template-rows: repeat(6, var(--cell));
+      gap: var(--gap);
+      margin: 0 auto;
+    }
+
+    .pips-cell {
+      border-radius: 10px;
+      border: 1.6px dashed var(--dash);
+      background: var(--fill);
+      opacity: 0;
+      transform: scale(0.6);
+      box-sizing: border-box;
+    }
+
+    .pips-hole {
+      border-radius: 10px;
+      background: transparent;
+      border: 1.5px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .pips-badge {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      margin: -15px 0 0 -15px;
+      z-index: 5;
+      opacity: 0;
+      transform: rotate(45deg) scale(0.4);
+    }
+
+    .pips-badge-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 7px;
+      background: var(--badge);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transform: rotate(-45deg);
+      line-height: 1;
+    }
+
+    .pips-badge.solved .pips-badge-face {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .pips-board-domino {
+      position: absolute;
+      z-index: 4;
+      opacity: 0;
+      pointer-events: none;
+      transform-origin: center center;
+    }
+
+    .pips-board-domino .pip-domino {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      border-width: 3px;
+      border-radius: 10px;
+      box-shadow:
+        inset -2px -3px 0 rgba(55, 52, 48, 0.12),
+        inset 1px 1px 0 rgba(255, 255, 255, 0.65),
+        1px 2px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    .pips-board-domino .pip-dot {
+      width: 7px;
+      height: 7px;
+      margin: -3.5px 0 0 -3.5px;
+    }
+
+    #domino-fx.cookie-mode {
+      background: rgba(40, 22, 14, 0.18);
+    }
+
+    .fx-cookie {
+      position: absolute;
+      font-size: clamp(22px, 6vw, 34px);
+      line-height: 1;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+      user-select: none;
+    }
   </style>
 </head>
 <body>
@@ -1697,7 +1809,10 @@
     function clearDominoFx() {
       if (!dominoFxEl) return;
       dominoFxEl.getAnimations?.().forEach(a => a.cancel());
-      dominoFxEl.classList.remove('on');
+      [...dominoFxEl.querySelectorAll('*')].forEach(el => {
+        el.getAnimations?.().forEach(a => a.cancel());
+      });
+      dominoFxEl.classList.remove('on', 'board-mode', 'cookie-mode');
       dominoFxEl.innerHTML = '';
       dominoFxPlaying = false;
     }
@@ -1793,6 +1908,316 @@
       await Promise.all([
         ...exitAnims.map(a => a.finished.catch(() => {})),
         coverFade.finished.catch(() => {}),
+      ]);
+      clearDominoFx();
+      onDone?.();
+    }
+
+    // Approximate Hard-style Pips board: colored regions + condition diamonds.
+    const PIPS_BOARD_ZONES = [
+      { id: 'eq', fill: '#d7c7ef', dash: '#7d5fb3', badge: '=', badgeColor: '#6b4aa8', cells: [[0,1],[0,2],[1,1]], badgeAt: [0,1] },
+      { id: 'gt', fill: '#f3b7d6', dash: '#c44f8c', badge: '>10', badgeColor: '#c23a7d', cells: [[0,3],[1,3],[2,3],[3,3]], badgeAt: [0,3] },
+      { id: 'lt', fill: '#9fd6e2', dash: '#2f8f9e', badge: '<5', badgeColor: '#1f8a9a', cells: [[2,4],[3,4]], badgeAt: [2,4] },
+      { id: 'n3', fill: '#f0b57a', dash: '#c56a28', badge: '3', badgeColor: '#c45d1f', cells: [[4,3],[4,4],[5,3],[5,4]], badgeAt: [5,4] },
+      { id: 'neq', fill: '#c9c57a', dash: '#7d7a32', badge: '≠', badgeColor: '#6d6a28', cells: [[4,0],[5,0],[5,1]], badgeAt: [5,0] },
+      { id: 'blank', fill: '#e8d6b0', dash: '#b89860', badge: '', badgeColor: '#a8844a', cells: [[4,1]], badgeAt: [4,1] },
+      { id: 'n16', fill: '#8fa3bc', dash: '#3f5570', badge: '16', badgeColor: '#35506c', cells: [[1,0],[2,0],[2,1]], badgeAt: [2,0] },
+    ];
+
+    // Domino placements covering every board cell exactly once.
+    const PIPS_BOARD_DOMINOES = [
+      { a: [0,1], b: [0,2], faces: [3,3] },       // = region
+      { a: [1,0], b: [1,1], faces: [5,5] },
+      { a: [2,0], b: [2,1], faces: [6,4] },       // sum toward 16
+      { a: [0,3], b: [1,3], faces: [6,5] },       // >10 strip
+      { a: [2,3], b: [3,3], faces: [4,2] },
+      { a: [2,4], b: [3,4], faces: [1,2] },       // <5
+      { a: [4,0], b: [5,0], faces: [2,6] },       // ≠
+      { a: [5,1], b: [4,1], faces: [0,4] },
+      { a: [4,3], b: [4,4], faces: [1,1] },       // toward 3
+      { a: [5,3], b: [5,4], faces: [0,1] },
+    ];
+
+    function boardCellCenter(r, c, cell, gap) {
+      return {
+        x: c * (cell + gap) + cell / 2,
+        y: r * (cell + gap) + cell / 2,
+      };
+    }
+
+    async function playBoardTransition(onCovered, onDone) {
+      if (!dominoFxEl || prefersReducedMotion) {
+        onCovered?.();
+        onDone?.();
+        return;
+      }
+
+      dominoFxPlaying = true;
+      dominoFxEl.innerHTML = '';
+      dominoFxEl.classList.add('on', 'board-mode');
+
+      const stage = document.createElement('div');
+      stage.className = 'pips-board-stage';
+      const board = document.createElement('div');
+      board.className = 'pips-board';
+      stage.appendChild(board);
+      dominoFxEl.appendChild(stage);
+
+      const cellMap = new Map();
+      for (const zone of PIPS_BOARD_ZONES) {
+        for (const [r, c] of zone.cells) {
+          const cell = document.createElement('div');
+          cell.className = 'pips-cell';
+          cell.style.gridRow = String(r + 1);
+          cell.style.gridColumn = String(c + 1);
+          cell.style.setProperty('--fill', zone.fill);
+          cell.style.setProperty('--dash', zone.dash);
+          board.appendChild(cell);
+          cellMap.set(`${r},${c}`, cell);
+        }
+      }
+
+      const hole = document.createElement('div');
+      hole.className = 'pips-hole';
+      hole.style.gridRow = '3';
+      hole.style.gridColumn = '3';
+      board.appendChild(hole);
+
+      // Force layout so --cell resolves before badge/domino math.
+      void board.offsetWidth;
+      const cellSize = parseFloat(getComputedStyle(board).getPropertyValue('--cell')) || 48;
+      const gapSize = parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 4;
+
+      const badges = [];
+      for (const zone of PIPS_BOARD_ZONES) {
+        if (!zone.badge) continue;
+        const [br, bc] = zone.badgeAt;
+        const pt = boardCellCenter(br, bc, cellSize, gapSize);
+        const badge = document.createElement('div');
+        badge.className = 'pips-badge';
+        badge.style.left = `${pt.x}px`;
+        badge.style.top = `${pt.y - cellSize * 0.42}px`;
+        badge.style.setProperty('--badge', zone.badgeColor);
+        badge.innerHTML = `<div class="pips-badge-face">${zone.badge}</div>`;
+        board.appendChild(badge);
+        badges.push(badge);
+      }
+
+      const cellNodes = [...cellMap.values()];
+      const cellAnims = cellNodes.map((el, i) => el.animate(
+        [
+          { opacity: 0, transform: 'scale(0.55)' },
+          { opacity: 1, transform: 'scale(1)' },
+        ],
+        {
+          duration: 280,
+          delay: 40 + i * 28,
+          easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.1)',
+          fill: 'forwards',
+        }
+      ));
+      const badgeAnims = badges.map((el, i) => el.animate(
+        [
+          { opacity: 0, transform: 'rotate(45deg) scale(0.3)' },
+          { opacity: 1, transform: 'rotate(45deg) scale(1.12)', offset: 0.7 },
+          { opacity: 1, transform: 'rotate(45deg) scale(1)' },
+        ],
+        {
+          duration: 320,
+          delay: 220 + i * 55,
+          easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.2)',
+          fill: 'forwards',
+        }
+      ));
+
+      await Promise.all([
+        ...cellAnims.map(a => a.finished.catch(() => {})),
+        ...badgeAnims.map(a => a.finished.catch(() => {})),
+      ]);
+
+      onCovered?.();
+
+      const placed = [];
+      for (const [i, d] of PIPS_BOARD_DOMINOES.entries()) {
+        const p1 = boardCellCenter(d.a[0], d.a[1], cellSize, gapSize);
+        const p2 = boardCellCenter(d.b[0], d.b[1], cellSize, gapSize);
+        const horizontal = d.a[0] === d.b[0];
+        const wrap = document.createElement('div');
+        wrap.className = 'pips-board-domino';
+        const pad = 3;
+        if (horizontal) {
+          wrap.style.width = `${cellSize * 2 + gapSize - pad * 2}px`;
+          wrap.style.height = `${cellSize - pad * 2}px`;
+          wrap.style.left = `${Math.min(p1.x, p2.x) - cellSize / 2 + pad}px`;
+          wrap.style.top = `${p1.y - cellSize / 2 + pad}px`;
+        } else {
+          wrap.style.width = `${cellSize - pad * 2}px`;
+          wrap.style.height = `${cellSize * 2 + gapSize - pad * 2}px`;
+          wrap.style.left = `${p1.x - cellSize / 2 + pad}px`;
+          wrap.style.top = `${Math.min(p1.y, p2.y) - cellSize / 2 + pad}px`;
+        }
+        const tile = makePipDomino(d.faces[0], d.faces[1]);
+        if (horizontal) tile.style.transform = 'rotate(90deg)';
+        // When rotated 90°, swap visual box so pips still fill the wrap.
+        if (horizontal) {
+          tile.style.width = wrap.style.height;
+          tile.style.height = wrap.style.width;
+          tile.style.marginLeft = `calc((${wrap.style.width} - ${wrap.style.height}) / 2)`;
+          tile.style.marginTop = `calc((${wrap.style.height} - ${wrap.style.width}) / 2)`;
+        }
+        wrap.appendChild(tile);
+        board.appendChild(wrap);
+        placed.push(wrap);
+
+        wrap.animate(
+          [
+            { opacity: 0, transform: 'translateY(-28px) scale(0.85)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' },
+          ],
+          {
+            duration: 340,
+            delay: i * 70,
+            easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.1)',
+            fill: 'forwards',
+          }
+        );
+      }
+
+      await new Promise(r => setTimeout(r, 70 * PIPS_BOARD_DOMINOES.length + 380));
+
+      badges.forEach((b, i) => {
+        b.classList.add('solved');
+        b.animate(
+          [
+            { transform: 'rotate(45deg) scale(1)' },
+            { transform: 'rotate(45deg) scale(1.18)' },
+            { transform: 'rotate(45deg) scale(1)' },
+          ],
+          { duration: 320, delay: i * 40, easing: 'ease-out' }
+        );
+      });
+      await new Promise(r => setTimeout(r, 420));
+
+      const scatter = [
+        ...cellNodes,
+        ...badges,
+        ...placed,
+        hole,
+      ].map((el, i) => {
+        const dx = (Math.random() - 0.5) * 240;
+        const dy = 80 + Math.random() * 220;
+        const rot = (Math.random() - 0.5) * 80;
+        return el.animate(
+          [
+            { opacity: 1, transform: getComputedStyle(el).transform === 'none' ? 'translate(0,0) scale(1)' : getComputedStyle(el).transform },
+            { opacity: 0, transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.85)` },
+          ],
+          {
+            duration: 520 + Math.random() * 220,
+            delay: Math.random() * 120,
+            easing: 'cubic-bezier(0.4, 0.05, 0.7, 1)',
+            fill: 'forwards',
+          }
+        );
+      });
+
+      const bgFade = dominoFxEl.animate(
+        [
+          { backgroundColor: '#f7f4ef' },
+          { backgroundColor: 'rgba(247, 244, 239, 0)' },
+        ],
+        { duration: 420, delay: 160, fill: 'forwards' }
+      );
+
+      await Promise.all([
+        ...scatter.map(a => a.finished.catch(() => {})),
+        bgFade.finished.catch(() => {}),
+      ]);
+      clearDominoFx();
+      onDone?.();
+    }
+
+    async function playCookieFallTransition(onCovered, onDone) {
+      if (!dominoFxEl || prefersReducedMotion) {
+        onCovered?.();
+        onDone?.();
+        return;
+      }
+
+      dominoFxPlaying = true;
+      dominoFxEl.innerHTML = '';
+      dominoFxEl.classList.add('on', 'cookie-mode');
+
+      const w = storyEl.clientWidth || 390;
+      const h = storyEl.clientHeight || 700;
+      const kinds = ['🔴🍪', '🟡🍪', '🟢🍪', '🍪'];
+      const count = 42;
+      const cookies = [];
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('span');
+        el.className = 'fx-cookie';
+        el.textContent = kinds[i % kinds.length];
+        const x = Math.random() * (w - 36);
+        const landY = 40 + Math.random() * (h * 0.72);
+        const startRot = (Math.random() - 0.5) * 80;
+        const landRot = (Math.random() - 0.5) * 40;
+        el.style.left = `${x}px`;
+        el.style.top = `-60px`;
+        el.style.opacity = '0';
+        el.style.zIndex = String(10 + (i % 12));
+        dominoFxEl.appendChild(el);
+        cookies.push({ el, landY, startRot, landRot, delay: Math.random() * 420 });
+      }
+
+      const fallIn = cookies.map(({ el, landY, startRot, landRot, delay }) => el.animate(
+        [
+          { opacity: 0, transform: `translateY(0px) rotate(${startRot}deg) scale(0.7)` },
+          { opacity: 1, transform: `translateY(${landY * 0.55}px) rotate(${startRot * 0.4}deg) scale(1)`, offset: 0.55 },
+          { opacity: 1, transform: `translateY(${landY}px) rotate(${landRot}deg) scale(1)` },
+        ],
+        {
+          duration: 620 + Math.random() * 280,
+          delay,
+          easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+          fill: 'forwards',
+        }
+      ));
+
+      // Swap the underlying slide once the screen is mostly covered.
+      setTimeout(() => { onCovered?.(); }, 520);
+      await Promise.all(fallIn.map(a => a.finished.catch(() => {})));
+      await new Promise(r => setTimeout(r, 160));
+
+      const fallOut = cookies.map(({ el, landY, landRot }) => {
+        const dx = (Math.random() - 0.5) * 160;
+        const endRot = landRot + (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 220);
+        return el.animate(
+          [
+            { opacity: 1, transform: `translate(${0}px, ${landY}px) rotate(${landRot}deg) scale(1)` },
+            { opacity: 1, transform: `translate(${dx * 0.35}px, ${landY + h * 0.2}px) rotate(${endRot * 0.45}deg) scale(1)`, offset: 0.4 },
+            { opacity: 0, transform: `translate(${dx}px, ${h + 80}px) rotate(${endRot}deg) scale(0.9)` },
+          ],
+          {
+            duration: 640 + Math.random() * 320,
+            delay: Math.random() * 220,
+            easing: 'cubic-bezier(0.4, 0.05, 0.75, 1)',
+            fill: 'forwards',
+          }
+        );
+      });
+
+      const tintFade = dominoFxEl.animate(
+        [
+          { backgroundColor: 'rgba(40, 22, 14, 0.18)' },
+          { backgroundColor: 'rgba(40, 22, 14, 0)' },
+        ],
+        { duration: 380, delay: 180, fill: 'forwards' }
+      );
+
+      await Promise.all([
+        ...fallOut.map(a => a.finished.catch(() => {})),
+        tintFade.finished.catch(() => {}),
       ]);
       clearDominoFx();
       onDone?.();
@@ -2485,6 +2910,7 @@
       const slides = [
         // 1. Intro
         {
+          id: 'intro',
           bg: `linear-gradient(155deg, ${hexToRgba(p.color, 0.85)} 0%, #1b132b 85%)`,
           html: `
             <img class="hero-avatar" src="${p.avatar}" alt="${p.name}" />
@@ -2495,6 +2921,7 @@
         },
         // 2. Total Time
         {
+          id: 'time',
           bg: `linear-gradient(160deg, #2a1845 0%, ${hexToRgba(p.color, 0.72)} 100%)`,
           html: `
             <div class="big-num" id="total-time-count" data-sec="${p.total_sec}">0h 0m</div>
@@ -2510,6 +2937,7 @@
         },
         // 3. Fastest & Slowest
         {
+          id: 'highs',
           bg: `linear-gradient(155deg, #16243a 0%, ${hexToRgba(p.color, 0.65)} 100%)`,
           html: `
             <div class="kicker">Highs & Lows</div>
@@ -2541,6 +2969,7 @@
         },
         // 4. Solving Rhythm
         {
+          id: 'rhythm',
           bg: `linear-gradient(155deg, #17272e 0%, ${hexToRgba(p.color, 0.68)} 100%)`,
           html: `
             <div class="kicker">Your Solving Rhythm</div>
@@ -2593,6 +3022,7 @@
         },
         // 5. Cookies
         {
+          id: 'cookies',
           bg: `linear-gradient(155deg, #3b2314 0%, ${hexToRgba(p.color, 0.72)} 100%)`,
           html: `
             <div class="cookie-jar-slide" id="cookie-jar-root"
@@ -2747,7 +3177,7 @@
         animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
       }
 
-      initCookieJar();
+      if (!opts.deferCookieJar) initCookieJar();
       initTripleSlide();
 
       prevBtn.disabled = currentSlide === 0;
@@ -3611,31 +4041,60 @@
 
     nextBtn.onclick = () => {
       if (dominoFxPlaying) return;
-      const total = buildSlides(currentPlayer).length;
-      if (currentSlide < total - 1) {
-        if (currentSlide === 0) {
-          playDominoTransition(
-            () => {
-              currentSlide = 1;
-              renderSlide({ deferCountUp: true });
-            },
-            () => {
-              const countEl = document.getElementById('total-time-count');
-              if (countEl) {
-                slideEl.style.animation = 'none';
-                void slideEl.offsetWidth;
-                slideEl.style.animation = 'fadeUp 0.28s ease';
-                animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
-              }
-            }
-          );
-        } else {
-          currentSlide++;
-          renderSlide();
-        }
-      } else {
+      const slides = buildSlides(currentPlayer);
+      const total = slides.length;
+      if (currentSlide >= total - 1) {
         showHome();
+        return;
       }
+
+      const fromId = slides[currentSlide]?.id;
+      const toId = slides[currentSlide + 1]?.id;
+
+      if (fromId === 'intro') {
+        playDominoTransition(
+          () => {
+            currentSlide = 1;
+            renderSlide({ deferCountUp: true });
+          },
+          () => {
+            const countEl = document.getElementById('total-time-count');
+            if (countEl) {
+              slideEl.style.animation = 'none';
+              void slideEl.offsetWidth;
+              slideEl.style.animation = 'fadeUp 0.28s ease';
+              animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
+            }
+          }
+        );
+        return;
+      }
+
+      if (fromId === 'highs' && toId === 'rhythm') {
+        playBoardTransition(
+          () => {
+            currentSlide += 1;
+            renderSlide();
+          }
+        );
+        return;
+      }
+
+      if (toId === 'cookies') {
+        playCookieFallTransition(
+          () => {
+            currentSlide += 1;
+            renderSlide({ deferCookieJar: true });
+          },
+          () => {
+            initCookieJar();
+          }
+        );
+        return;
+      }
+
+      currentSlide += 1;
+      renderSlide();
     };
 
     closeBtn.onclick = showHome;
