@@ -1177,21 +1177,39 @@
     }
 
     .bars.month-bars {
-      gap: 4px;
+      gap: 2px;
       height: 120px;
       margin-top: 0;
+      padding: 12px 6px 6px;
+      overflow: hidden;
+    }
+
+    .bars.month-bars .bar-col {
+      flex: 1 1 0;
+      min-width: 0;
+      gap: 3px;
     }
 
     .bars.month-bars .bar-val {
-      font-size: 9px;
+      font-size: 8px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .bars.month-bars .bar-day {
-      font-size: 9px;
+      font-size: 8px;
+      letter-spacing: 0;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: clip;
     }
 
     .bars.month-bars .bar-fill {
-      max-width: 18px;
+      width: 70%;
+      max-width: 14px;
       border-radius: 6px 6px 3px 3px;
     }
 
@@ -1203,6 +1221,7 @@
       height: 100%;
       justify-content: flex-end;
       gap: 5px;
+      min-width: 0;
     }
 
     .bar-val {
@@ -2251,11 +2270,12 @@
                 ${monthAvgs.map(d => {
                   const pct = maxMo === minMo ? 60 : 28 + ((d.avg_sec - minMo) / (maxMo - minMo)) * 68;
                   const isBest = d.avg_sec === minMo;
+                  const shortMo = (d.month || '').slice(0, 3);
                   return `
                     <div class="bar-col">
                       <div class="bar-val">${d.avg_fmt}</div>
                       <div class="bar-fill ${isBest ? 'best' : ''}" style="height:${pct.toFixed(0)}%"></div>
-                      <div class="bar-day">${d.month}</div>
+                      <div class="bar-day">${shortMo}</div>
                     </div>
                   `;
                 }).join('')}
