@@ -1437,20 +1437,21 @@
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
+      /* Solid cover so rounded-corner cutouts never reveal the slide underneath. */
+      background: #ebe4d8;
     }
 
     .pip-domino {
       position: absolute;
       width: 52px;
       height: 98px;
-      border-radius: 14px;
+      border-radius: 12px;
       background:
         linear-gradient(155deg, #f8f4ec 0%, #efe8dc 55%, #e7dfd2 100%);
       border: 3.5px solid #2d2d2d;
       box-shadow:
         inset -3px -5px 0 rgba(55, 52, 48, 0.14),
-        inset 2px 2px 0 rgba(255, 255, 255, 0.65),
-        2px 3px 0 rgba(0, 0, 0, 0.2);
+        inset 2px 2px 0 rgba(255, 255, 255, 0.65);
       display: flex;
       flex-direction: column;
       padding: 5px 4px;
@@ -1695,14 +1696,16 @@
 
     function clearDominoFx() {
       if (!dominoFxEl) return;
+      dominoFxEl.getAnimations?.().forEach(a => a.cancel());
       dominoFxEl.classList.remove('on');
       dominoFxEl.innerHTML = '';
       dominoFxPlaying = false;
     }
 
-    async function playDominoTransition(onCovered) {
+    async function playDominoTransition(onCovered, onDone) {
       if (!dominoFxEl || prefersReducedMotion) {
         onCovered?.();
+        onDone?.();
         return;
       }
 
@@ -1712,14 +1715,15 @@
 
       const w = storyEl.clientWidth || 390;
       const h = storyEl.clientHeight || 700;
-      const tileW = 52;
-      const tileH = 98;
-      const gapX = -2;
-      const gapY = -2;
-      const stepX = tileW + gapX;
-      const stepY = tileH + gapY;
-      const cols = Math.ceil(w / stepX) + 1;
-      const rows = Math.ceil(h / stepY) + 1;
+      // Heavy overlap so rounded corners never leave holes in the wall.
+      const tileW = 64;
+      const tileH = 118;
+      const stepX = 44;
+      const stepY = 82;
+      const cols = Math.ceil(w / stepX) + 4;
+      const rows = Math.ceil(h / stepY) + 4;
+      const originX = -stepX * 1.5;
+      const originY = -stepY * 1.5;
       const cx = (cols - 1) / 2;
       const cy = (rows - 1) / 2;
       const tiles = [];
@@ -1730,56 +1734,68 @@
           const a = Math.random() < 0.55 ? pair[0] : Math.floor(Math.random() * 7);
           const b = Math.random() < 0.55 ? pair[1] : Math.floor(Math.random() * 7);
           const el = makePipDomino(a, b);
-          const jitter = (Math.random() - 0.5) * 10;
-          const ox = (Math.random() - 0.5) * 6;
-          const oy = (Math.random() - 0.5) * 6;
-          el.style.left = `${c * stepX - 6 + ox}px`;
-          el.style.top = `${r * stepY - 8 + oy}px`;
-          el.style.transform = `scale(0.12) rotate(${jitter}deg)`;
+          el.style.width = `${tileW}px`;
+          el.style.height = `${tileH}px`;
+          el.style.left = `${originX + c * stepX}px`;
+          el.style.top = `${originY + r * stepY}px`;
+          el.style.transform = 'scale(0.2)';
           el.style.opacity = '0';
+          el.style.zIndex = String(r * cols + c);
           dominoFxEl.appendChild(el);
-          tiles.push({ el, jitter, dist: Math.hypot(c - cx, r - cy) });
+          tiles.push({ el, dist: Math.hypot(c - cx, r - cy) });
         }
       }
 
-      const enterAnims = tiles.map(({ el, jitter, dist }) => el.animate(
+      const enterAnims = tiles.map(({ el, dist }) => el.animate(
         [
-          { opacity: 0, transform: `scale(0.12) rotate(${jitter - 18}deg)` },
-          { opacity: 1, transform: `scale(1.06) rotate(${jitter}deg)`, offset: 0.72 },
-          { opacity: 1, transform: `scale(1) rotate(${jitter}deg)` },
+          { opacity: 0, transform: 'scale(0.2)' },
+          { opacity: 1, transform: 'scale(1)' },
         ],
         {
-          duration: 340,
-          delay: dist * 38 + Math.random() * 50,
-          easing: 'cubic-bezier(0.2, 0.85, 0.25, 1.15)',
+          duration: 220,
+          delay: dist * 18,
+          easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.05)',
           fill: 'forwards',
         }
       ));
 
       await Promise.all(enterAnims.map(a => a.finished.catch(() => {})));
       onCovered?.();
-      await new Promise(r => setTimeout(r, 140));
+      await new Promise(r => setTimeout(r, 160));
 
-      const exitAnims = tiles.map(({ el, jitter }) => {
-        const dx = (Math.random() - 0.5) * 260;
-        const rot = jitter + (Math.random() < 0.5 ? -1 : 1) * (220 + Math.random() * 520);
+      // Fade the solid cover only after tiles are already falling, then reveal.
+      const coverFade = dominoFxEl.animate(
+        [
+          { backgroundColor: '#ebe4d8' },
+          { backgroundColor: 'rgba(235, 228, 216, 0)' },
+        ],
+        { duration: 520, delay: 280, fill: 'forwards', easing: 'ease' }
+      );
+
+      const exitAnims = tiles.map(({ el }) => {
+        const dx = (Math.random() - 0.5) * 280;
+        const rot = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 540);
         return el.animate(
           [
-            { opacity: 1, transform: `translate(0px, 0px) rotate(${jitter}deg) scale(1)` },
-            { opacity: 1, transform: `translate(${dx * 0.35}px, 18%) rotate(${rot * 0.45}deg) scale(1)`, offset: 0.35 },
-            { opacity: 0, transform: `translate(${dx}px, 125%) rotate(${rot}deg) scale(0.88)` },
+            { opacity: 1, transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
+            { opacity: 1, transform: `translate(${dx * 0.3}px, 14%) rotate(${rot * 0.4}deg) scale(1)`, offset: 0.3 },
+            { opacity: 0, transform: `translate(${dx}px, 130%) rotate(${rot}deg) scale(0.9)` },
           ],
           {
-            duration: 720 + Math.random() * 380,
-            delay: Math.random() * 260,
+            duration: 780 + Math.random() * 320,
+            delay: Math.random() * 220,
             easing: 'cubic-bezier(0.4, 0.02, 0.7, 1)',
             fill: 'forwards',
           }
         );
       });
 
-      await Promise.all(exitAnims.map(a => a.finished.catch(() => {})));
+      await Promise.all([
+        ...exitAnims.map(a => a.finished.catch(() => {})),
+        coverFade.finished.catch(() => {}),
+      ]);
       clearDominoFx();
+      onDone?.();
     }
 
     function wrappedTrackEndMs() {
@@ -2698,7 +2714,7 @@
       return slides;
     }
 
-    function renderSlide() {
+    function renderSlide(opts = {}) {
       if (countUpRaf) {
         cancelAnimationFrame(countUpRaf);
         countUpRaf = null;
@@ -2724,10 +2740,10 @@
       slideEl.innerHTML = slide.html;
       slideEl.style.animation = 'none';
       void slideEl.offsetWidth;
-      slideEl.style.animation = 'fadeUp 0.28s ease';
+      slideEl.style.animation = opts.deferCountUp ? 'none' : 'fadeUp 0.28s ease';
 
       const countEl = document.getElementById('total-time-count');
-      if (countEl) {
+      if (countEl && !opts.deferCountUp) {
         animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
       }
 
@@ -3598,10 +3614,21 @@
       const total = buildSlides(currentPlayer).length;
       if (currentSlide < total - 1) {
         if (currentSlide === 0) {
-          playDominoTransition(() => {
-            currentSlide = 1;
-            renderSlide();
-          });
+          playDominoTransition(
+            () => {
+              currentSlide = 1;
+              renderSlide({ deferCountUp: true });
+            },
+            () => {
+              const countEl = document.getElementById('total-time-count');
+              if (countEl) {
+                slideEl.style.animation = 'none';
+                void slideEl.offsetWidth;
+                slideEl.style.animation = 'fadeUp 0.28s ease';
+                animateCountUp(countEl, Number(countEl.dataset.sec) || 0);
+              }
+            }
+          );
         } else {
           currentSlide++;
           renderSlide();
