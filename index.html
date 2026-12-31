@@ -1808,12 +1808,26 @@
       });
       dominoFxEl.classList.remove('on', 'board-mode', 'cookie-mode');
       dominoFxEl.style.opacity = '';
+      dominoFxEl.style.top = '';
+      dominoFxEl.style.right = '';
+      dominoFxEl.style.bottom = '';
+      dominoFxEl.style.left = '';
       dominoFxEl.innerHTML = '';
       if (slideEl) {
         slideEl.style.opacity = '';
         slideEl.style.pointerEvents = '';
       }
       dominoFxPlaying = false;
+    }
+
+    function pinDominoFxToSlide() {
+      if (!dominoFxEl || !slideEl || !storyEl) return;
+      const slideRect = slideEl.getBoundingClientRect();
+      const storyRect = storyEl.getBoundingClientRect();
+      dominoFxEl.style.top = `${Math.max(0, slideRect.top - storyRect.top)}px`;
+      dominoFxEl.style.bottom = `${Math.max(0, storyRect.bottom - slideRect.bottom)}px`;
+      dominoFxEl.style.left = '0px';
+      dominoFxEl.style.right = '0px';
     }
 
     async function playDominoTransition(onCovered, onDone) {
@@ -2050,6 +2064,8 @@
       dominoFxPlaying = true;
       dominoFxEl.innerHTML = '';
       dominoFxEl.classList.add('on', 'board-mode');
+      // Keep the board between the header and nav (don't cover Chris / 4/7).
+      pinDominoFxToSlide();
       // Tiles stay translucent over the current slide bg, but hide text/charts
       // so content can't show through — next slide inserts only after fade-out.
       slideEl.style.opacity = '0';
@@ -2064,10 +2080,10 @@
       board.style.setProperty('--cols', String(PIPS_BOARD_COLS));
       board.style.setProperty('--rows', String(PIPS_BOARD_ROWS));
 
-      const framePad = 10;
+      const framePad = 8;
       const gap = 4;
-      const availW = Math.max(200, (storyEl.clientWidth || 390) - framePad * 2);
-      const availH = Math.max(360, (storyEl.clientHeight || 700) - framePad * 2);
+      const availW = Math.max(200, (dominoFxEl.clientWidth || slideEl.clientWidth || 390) - framePad * 2);
+      const availH = Math.max(280, (dominoFxEl.clientHeight || slideEl.clientHeight || 520) - framePad * 2);
       const cell = Math.floor(Math.min(
         (availW - gap * (PIPS_BOARD_COLS - 1)) / PIPS_BOARD_COLS,
         (availH - gap * (PIPS_BOARD_ROWS - 1)) / PIPS_BOARD_ROWS,
