@@ -171,8 +171,8 @@ window.PIPS_WRAPPED_2026 = {
       "cookies": {
         "hard": 15,
         "medium": 80,
-        "easy": 137,
-        "total": 89.25,
+        "easy": 136,
+        "total": 89.0,
         "triples": 3,
         "tracked_days": 165,
         "hard_cookies": [
@@ -455,8 +455,7 @@ window.PIPS_WRAPPED_2026 = {
           "2026-12-26",
           "2026-12-27",
           "2026-12-28",
-          "2026-12-29",
-          "2026-12-31"
+          "2026-12-29"
         ],
         "triple_days": [
           {
@@ -500,20 +499,20 @@ window.PIPS_WRAPPED_2026 = {
       "name": "Vanessa",
       "color": "#FF69B4",
       "avatar": "avatars/vanessa.png",
-      "puzzles_completed": 364,
+      "puzzles_completed": 365,
       "puzzles_available": 365,
-      "total_sec": 135814,
-      "total_time_fmt": "37h 43m",
-      "avg_sec": 373.1,
-      "avg_fmt": "6:13",
-      "median_sec": 233.0,
+      "total_sec": 135913,
+      "total_time_fmt": "37h 45m",
+      "avg_sec": 372.4,
+      "avg_fmt": "6:12",
+      "median_sec": 233,
       "median_fmt": "3:53",
-      "stdev_sec": 418.7,
-      "stdev_fmt": "6:59",
-      "under_2m_count": 77,
-      "under_2m_pct": 21.2,
+      "stdev_sec": 418.4,
+      "stdev_fmt": "6:58",
+      "under_2m_count": 78,
+      "under_2m_pct": 21.4,
       "over_10m_count": 61,
-      "over_10m_pct": 16.8,
+      "over_10m_pct": 16.7,
       "fastest": {
         "time": "0:31",
         "date": "April 13, 2026",
@@ -576,8 +575,8 @@ window.PIPS_WRAPPED_2026 = {
         {
           "day": "Thursday",
           "short": "Thu",
-          "avg_sec": 376.3,
-          "avg_fmt": "6:16"
+          "avg_sec": 371.1,
+          "avg_fmt": "6:11"
         },
         {
           "day": "Friday",
@@ -656,15 +655,15 @@ window.PIPS_WRAPPED_2026 = {
         },
         {
           "month": "December",
-          "avg_sec": 291.3,
-          "avg_fmt": "4:51"
+          "avg_sec": 285.1,
+          "avg_fmt": "4:45"
         }
       ],
       "cookies": {
         "hard": 15,
         "medium": 63,
-        "easy": 122,
-        "total": 77.0,
+        "easy": 123,
+        "total": 77.25,
         "triples": 3,
         "tracked_days": 165,
         "hard_cookies": [
@@ -916,7 +915,8 @@ window.PIPS_WRAPPED_2026 = {
           "2026-12-26",
           "2026-12-27",
           "2026-12-28",
-          "2026-12-29"
+          "2026-12-29",
+          "2026-12-31"
         ],
         "triple_days": [
           {
@@ -1354,20 +1354,20 @@ window.PIPS_WRAPPED_2026 = {
       "name": "Rachel",
       "color": "#DC143C",
       "avatar": "avatars/rachel.png",
-      "puzzles_completed": 364,
+      "puzzles_completed": 365,
       "puzzles_available": 365,
-      "total_sec": 136745,
-      "total_time_fmt": "37h 59m",
-      "avg_sec": 375.7,
-      "avg_fmt": "6:16",
-      "median_sec": 245.0,
-      "median_fmt": "4:05",
-      "stdev_sec": 417.3,
+      "total_sec": 136855,
+      "total_time_fmt": "38h 0m",
+      "avg_sec": 374.9,
+      "avg_fmt": "6:15",
+      "median_sec": 244,
+      "median_fmt": "4:04",
+      "stdev_sec": 417.0,
       "stdev_fmt": "6:57",
-      "under_2m_count": 57,
-      "under_2m_pct": 15.7,
+      "under_2m_count": 58,
+      "under_2m_pct": 15.9,
       "over_10m_count": 64,
-      "over_10m_pct": 17.6,
+      "over_10m_pct": 17.5,
       "fastest": {
         "time": "0:39",
         "date": "April 11, 2026",
@@ -1430,8 +1430,8 @@ window.PIPS_WRAPPED_2026 = {
         {
           "day": "Thursday",
           "short": "Thu",
-          "avg_sec": 372.1,
-          "avg_fmt": "6:12"
+          "avg_sec": 367.2,
+          "avg_fmt": "6:07"
         },
         {
           "day": "Friday",
@@ -1510,15 +1510,15 @@ window.PIPS_WRAPPED_2026 = {
         },
         {
           "month": "December",
-          "avg_sec": 285.9,
-          "avg_fmt": "4:46"
+          "avg_sec": 280.2,
+          "avg_fmt": "4:40"
         }
       ],
       "cookies": {
         "hard": 4,
         "medium": 72,
-        "easy": 127,
-        "total": 71.75,
+        "easy": 128,
+        "total": 72.0,
         "triples": 0,
         "tracked_days": 165,
         "hard_cookies": [
@@ -1740,7 +1740,8 @@ window.PIPS_WRAPPED_2026 = {
           "2026-12-25",
           "2026-12-26",
           "2026-12-27",
-          "2026-12-29"
+          "2026-12-29",
+          "2026-12-31"
         ],
         "triple_days": [],
         "track_start": "2026-01-01",
